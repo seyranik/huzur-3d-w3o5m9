@@ -17,6 +17,8 @@ main{max-width:1200px;margin:0 auto;padding:20px max(4vw,16px) 48px}
 .urun{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-bottom:28px}
 @media(max-width:820px){.urun{grid-template-columns:minmax(0,1fr)}}
 model-viewer{width:100%;height:min(72vh,680px);min-height:380px;background:radial-gradient(110% 80% at 50% 40%,#fff,#e7e4de);border:1px solid var(--line);border-radius:16px;--poster-color:transparent}
+.raybtn{position:absolute;left:12px;bottom:12px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
+.raybtn[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .ar{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:600 15px system-ui,sans-serif}
 .kart{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
 .kart h2{margin:0 0 2px;font-size:20px;line-height:1.25}
@@ -36,11 +38,12 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
 <main>
   <!-- Yeni ürün eklemek için bu <section> bloğunu kopyalayıp src ve bilgileri değiştirin -->
   <section class="urun" id="h3301">
-    <model-viewer src="H3301.glb" alt="H3301 frenli raylı şişelik ve deterjanlık"
+    <model-viewer id="mv" src="H3301.glb?v=3" alt="H3301 frenli raylı şişelik ve deterjanlık"
       camera-controls auto-rotate auto-rotate-delay="1500" rotation-per-second="20deg"
       touch-action="pan-y" environment-image="neutral" shadow-intensity="1" exposure="1.05"
       camera-orbit="-35deg 70deg auto" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed">
       <button slot="ar-button" class="ar">Odanda gör (AR)</button>
+      <button type="button" class="raybtn" id="raybtn" aria-pressed="false">Rayı aç</button>
     </model-viewer>
     <aside class="kart">
       <div class="kod">H3301</div>
@@ -57,6 +60,27 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
     </aside>
   </section>
 </main>
+<script>
+{
+  const mv = document.getElementById('mv'), btn = document.getElementById('raybtn');
+  let open = false, raf = 0, dur = 2;
+  mv.addEventListener('load', () => { mv.pause(); mv.currentTime = 0; dur = mv.duration || 2; });
+  btn.addEventListener('click', () => {
+    open = !open;
+    btn.textContent = open ? 'Rayı kapat' : 'Rayı aç';
+    btn.setAttribute('aria-pressed', String(open));
+    mv.autoRotate = false;
+    cancelAnimationFrame(raf);
+    const from = mv.currentTime, to = open ? dur : 0, t0 = performance.now(), ms = 1400;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      mv.currentTime = from + (to - from) * e;
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  });
+}
+</script>
 <footer>Huzur Aksesuar · Kitchen and Furniture Accessories</footer>
 </body>
 </html>
