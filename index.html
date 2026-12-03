@@ -38,10 +38,10 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
 <main>
   <!-- Yeni ürün eklemek için bu <section> bloğunu kopyalayıp src ve bilgileri değiştirin -->
   <section class="urun" id="h3301">
-    <model-viewer id="mv" src="H3301.glb?v=3" alt="H3301 frenli raylı şişelik ve deterjanlık"
+    <model-viewer id="mv" src="H3301.glb?v=4" alt="H3301 frenli raylı şişelik ve deterjanlık"
       camera-controls auto-rotate auto-rotate-delay="1500" rotation-per-second="20deg"
       touch-action="pan-y" environment-image="neutral" shadow-intensity="1" exposure="1.05"
-      camera-orbit="-35deg 70deg auto" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed">
+      camera-orbit="-35deg 70deg 1.6m" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed">
       <button slot="ar-button" class="ar">Odanda gör (AR)</button>
       <button type="button" class="raybtn" id="raybtn" aria-pressed="false">Rayı aç</button>
     </model-viewer>
@@ -64,17 +64,24 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
 {
   const mv = document.getElementById('mv'), btn = document.getElementById('raybtn');
   let open = false, raf = 0, dur = 2;
-  mv.addEventListener('load', () => { mv.pause(); mv.currentTime = 0; dur = mv.duration || 2; });
+  let base = null;
+  mv.addEventListener('load', () => {
+    mv.animationName = 'Ac'; mv.play();
+    setTimeout(() => { mv.pause(); mv.currentTime = 0; dur = (mv.duration || 2) - 0.01; }, 60);
+  });
   btn.addEventListener('click', () => {
     open = !open;
     btn.textContent = open ? 'Rayı kapat' : 'Rayı aç';
     btn.setAttribute('aria-pressed', String(open));
     mv.autoRotate = false;
+    if (!base) { const t = mv.getCameraTarget(); base = { x: t.x, y: t.y, z: t.z }; }
     cancelAnimationFrame(raf);
     const from = mv.currentTime, to = open ? dur : 0, t0 = performance.now(), ms = 1400;
     const step = now => {
       const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      mv.currentTime = from + (to - from) * e;
+      const ct = from + (to - from) * e;
+      mv.currentTime = ct;
+      mv.cameraTarget = `${base.x}m ${base.y}m ${base.z + 0.2 * (ct / dur)}m`;
       if (k < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
