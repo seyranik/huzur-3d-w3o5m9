@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Huzur Aksesuar · 3D Ürün Önizleme</title>
+<script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+:root{--bg:#f1efeb;--ink:#1d1e21;--mut:#62656b;--line:#dcd8d1;--red:#c8102e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px max(4vw,16px);border-bottom:1px solid var(--line);background:#fff}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.01em}.logo b{color:var(--red)}
+header p{margin:0;color:var(--mut);font-size:14px}
+main{max-width:1200px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+.urun{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-bottom:28px}
+@media(max-width:820px){.urun{grid-template-columns:minmax(0,1fr)}}
+model-viewer{width:100%;height:min(72vh,680px);min-height:380px;background:radial-gradient(110% 80% at 50% 40%,#fff,#e7e4de);border:1px solid var(--line);border-radius:16px;--poster-color:transparent}
+.ar{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:600 15px system-ui,sans-serif}
+.kart{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+.kart h2{margin:0 0 2px;font-size:20px;line-height:1.25}
+.kod{color:var(--red);font-weight:700;font-size:14px}
+.olcu{font-size:28px;font-weight:800;margin:14px 0 0;white-space:nowrap}.olcu small{font-size:14px;color:var(--mut);font-weight:500}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:16px 0 0;font-size:15px}
+dt{color:var(--mut)}dd{margin:0;text-align:right}
+.ipucu{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><b>#</b>Huzur <span style="font-weight:500">aksesuar</span></div>
+  <p>3D ürün önizleme · Parmağınızla çevirin, iki parmakla yakınlaştırın</p>
+</header>
+<main>
+  <!-- Yeni ürün eklemek için bu <section> bloğunu kopyalayıp src ve bilgileri değiştirin -->
+  <section class="urun" id="h3301">
+    <model-viewer src="H3301.glb" alt="H3301 frenli raylı şişelik ve deterjanlık"
+      camera-controls auto-rotate auto-rotate-delay="1500" rotation-per-second="20deg"
+      touch-action="pan-y" environment-image="neutral" shadow-intensity="1" exposure="1.05"
+      camera-orbit="-35deg 70deg auto" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed">
+      <button slot="ar-button" class="ar">Odanda gör (AR)</button>
+    </model-viewer>
+    <aside class="kart">
+      <div class="kod">H3301</div>
+      <h2>Yandan teleskopik frenli raylı şişelik ve deterjanlık</h2>
+      <div class="olcu">105 × 470 × 470 <small>mm</small></div>
+      <dl>
+        <dt>Dolap genişliği</dt><dd>150 mm</dd>
+        <dt>Çerçeve teli</dt><dd>Ø 6 mm</dd>
+        <dt>Taban ve ara tel</dt><dd>Ø 4 mm</dd>
+        <dt>Ray</dt><dd>46 × 450 mm, frenli</dd>
+        <dt>Yüzey</dt><dd>Krom</dd>
+      </dl>
+      <p class="ipucu">Telefonda "Odanda gör" ile ürünü gerçek boyutuyla dolabınızın önüne yerleştirebilirsiniz.</p>
+    </aside>
+  </section>
+</main>
+<footer>Huzur Aksesuar · Kitchen and Furniture Accessories</footer>
+</body>
+</html>
