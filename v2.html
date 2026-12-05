@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Huzur Aksesuar · H3301 3D</title>
+<script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
@@ -29,6 +30,11 @@ main{max-width:1200px;margin:0 auto;padding:20px max(4vw,16px) 48px}
 .renk{position:absolute;right:12px;top:12px;display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 10px 6px 14px;font-size:13px;color:var(--mut)}
 .renk button{width:30px;height:30px;border-radius:50%;border:2px solid #fff;outline:1px solid var(--line);cursor:pointer;padding:0}
 .renk button[aria-pressed=true]{outline:2px solid var(--ink)}
+.palet{position:relative;width:30px;height:30px;border-radius:50%;border:2px solid #fff;outline:1px solid var(--line);background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);overflow:hidden;cursor:pointer}
+.palet.on{outline:2px solid var(--ink)}
+.palet input{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);opacity:0;cursor:pointer;border:0;padding:0}
+.ar{margin-left:auto;background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important}
+#arv{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0}
 .etiket{position:absolute;left:12px;top:12px;max-width:min(320px,60%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.35;opacity:0;transform:translateY(-4px);transition:.2s;pointer-events:none}
 .etiket.on{opacity:1;transform:none}.etiket small{display:block;color:#c9cbd0;font-size:12px;margin-top:2px}
 .yuk{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
@@ -58,12 +64,15 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
         <button type="button" data-c="#8e9195" aria-pressed="false" title="Gri" aria-label="Gri" style="background:#8e9195"></button>
         <button type="button" data-c="#e9e6e0" aria-pressed="false" title="Beyaz" aria-label="Beyaz" style="background:#e9e6e0"></button>
         <button type="button" data-c="#6b1f2e" aria-pressed="false" title="Vişne çürüğü" aria-label="Vişne çürüğü" style="background:#6b1f2e"></button>
+        <label class="palet" id="palet" title="Kendi rengini seç"><input type="color" id="renksec" value="#34373b" aria-label="Kendi rengini seç"></label>
       </div>
       <div class="btns">
         <button type="button" class="b" id="raybtn" aria-pressed="false">Rayı aç</button>
         <button type="button" class="b" id="kapakbtn" aria-pressed="false">Kapağı gizle</button>
         <button type="button" class="b" id="donbtn" aria-pressed="true">Otomatik dönüş</button>
+        <button type="button" class="b ar" id="arbtn" hidden>Odanda gör (AR)</button>
       </div>
+      <model-viewer id="arv" src="H3301.glb?v=10" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" loading="eager" alt="H3301 AR"></model-viewer>
     </div>
     <aside class="kart">
       <div class="kod">H3301</div>
@@ -76,7 +85,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
         <dt>Ray</dt><dd>46 × 450 mm, frenli</dd>
         <dt>Yüzey</dt><dd>Krom</dd>
       </dl>
-      <p class="ipucu">Ürünü odanızda görmek (AR) için <a href="./">standart görünümü</a> açın.</p>
+      <p class="ipucu">Telefonda "Odanda gör" ile ürünü gerçek boyutuyla dolabınızın önüne yerleştirebilirsiniz.</p>
     </aside>
   </section>
 </main>
@@ -233,14 +242,27 @@ const setDon = (on) => { controls.autoRotate = on; donbtn.setAttribute("aria-pre
 donbtn.addEventListener("click", () => setDon(!controls.autoRotate));
 controls.addEventListener("start", () => setDon(false));
 
-// kapak rengi
-for (const b of document.querySelectorAll(".renk button")) {
-  b.addEventListener("click", () => {
-    document.querySelectorAll(".renk button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    if (doorMat) doorMat.color.set(b.dataset.c);
-  });
+// kapak rengi: hazır renkler + serbest palet
+let kapakRenk = "#34373b";
+const palet = document.getElementById("palet"), renksec = document.getElementById("renksec");
+function renkUygula(hex, kaynak) {
+  kapakRenk = hex;
+  if (doorMat) doorMat.color.set(hex);
+  document.querySelectorAll(".renk button").forEach((x) => x.setAttribute("aria-pressed", String(x === kaynak)));
+  palet.classList.toggle("on", kaynak === palet);
 }
-if (doorMat) doorMat.color.set("#34373b");
+for (const b of document.querySelectorAll(".renk button")) b.addEventListener("click", () => renkUygula(b.dataset.c, b));
+renksec.addEventListener("input", () => renkUygula(renksec.value, palet));
+renkUygula(kapakRenk, document.querySelector(".renk button"));
+
+// AR: model-viewer üzerinden (iPhone Quick Look / Android Scene Viewer), seçili kapak rengiyle
+const arv = document.getElementById("arv"), arbtn = document.getElementById("arbtn");
+arv.addEventListener("load", () => { if (arv.canActivateAR) arbtn.hidden = false; });
+arbtn.addEventListener("click", () => {
+  const c = new THREE.Color(kapakRenk); // doğrusal renk, glTF baseColorFactor ile aynı uzay
+  for (const m of arv.model?.materials || []) if (m.name === "DolapAntrasitMat") m.pbrMetallicRoughness.setBaseColorFactor([c.r, c.g, c.b, 1]);
+  arv.activateAR();
+});
 
 // parçaya dokununca adını göster
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();

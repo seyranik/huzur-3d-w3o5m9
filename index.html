@@ -4,8 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Huzur Aksesuar · 3D Ürün Önizleme</title>
+<title>Huzur Aksesuar · H3301 3D</title>
 <script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
 <style>
 :root{--bg:#f1efeb;--ink:#1d1e21;--mut:#62656b;--line:#dcd8d1;--red:#c8102e}
 *{box-sizing:border-box}
@@ -14,12 +20,24 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
 .logo{font-weight:800;font-size:22px;letter-spacing:-.01em}.logo b{color:var(--red)}
 header p{margin:0;color:var(--mut);font-size:14px}
 main{max-width:1200px;margin:0 auto;padding:20px max(4vw,16px) 48px}
-.urun{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-bottom:28px}
+.urun{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
 @media(max-width:820px){.urun{grid-template-columns:minmax(0,1fr)}}
-model-viewer{width:100%;height:min(72vh,680px);min-height:380px;background:radial-gradient(110% 80% at 50% 40%,#fff,#e7e4de);border:1px solid var(--line);border-radius:16px;--poster-color:transparent}
-.raybtn{position:absolute;left:12px;bottom:12px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
-.raybtn[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-.ar{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:600 15px system-ui,sans-serif}
+.sahne{position:relative;height:min(72vh,680px);min-height:400px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:radial-gradient(110% 80% at 50% 38%,#fff,#e4e1db)}
+.sahne canvas{display:block;width:100%;height:100%;touch-action:none}
+.btns{position:absolute;left:12px;bottom:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.b{pointer-events:auto;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
+.b[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.renk{position:absolute;right:12px;top:12px;display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 10px 6px 14px;font-size:13px;color:var(--mut)}
+.renk button{width:30px;height:30px;border-radius:50%;border:2px solid #fff;outline:1px solid var(--line);cursor:pointer;padding:0}
+.renk button[aria-pressed=true]{outline:2px solid var(--ink)}
+.palet{position:relative;width:30px;height:30px;border-radius:50%;border:2px solid #fff;outline:1px solid var(--line);background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);overflow:hidden;cursor:pointer}
+.palet.on{outline:2px solid var(--ink)}
+.palet input{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);opacity:0;cursor:pointer;border:0;padding:0}
+.ar{margin-left:auto;background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important}
+#arv{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0}
+.etiket{position:absolute;left:12px;top:12px;max-width:min(320px,60%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.35;opacity:0;transform:translateY(-4px);transition:.2s;pointer-events:none}
+.etiket.on{opacity:1;transform:none}.etiket small{display:block;color:#c9cbd0;font-size:12px;margin-top:2px}
+.yuk{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
 .kart{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
 .kart h2{margin:0 0 2px;font-size:20px;line-height:1.25}
 .kod{color:var(--red);font-weight:700;font-size:14px}
@@ -27,25 +45,35 @@ model-viewer{width:100%;height:min(72vh,680px);min-height:380px;background:radia
 dl{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:16px 0 0;font-size:15px}
 dt{color:var(--mut)}dd{margin:0;text-align:right}
 .ipucu{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+.ipucu a{color:var(--ink)}
 footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
 </style>
 </head>
 <body>
 <header>
   <div class="logo"><b>#</b>Huzur <span style="font-weight:500">aksesuar</span></div>
-  <p>3D ürün önizleme · Parmağınızla çevirin, iki parmakla yakınlaştırın</p>
+  <p>Çevirmek için sürükleyin · Yakınlaştırmak için kaydırın · Parçaya dokunun, adını görün</p>
 </header>
 <main>
-  <!-- Yeni ürün eklemek için bu <section> bloğunu kopyalayıp src ve bilgileri değiştirin -->
-  <section class="urun" id="h3301">
-    <model-viewer id="mv" src="H3301.glb?v=10" alt="H3301 frenli raylı şişelik ve deterjanlık"
-      camera-controls auto-rotate auto-rotate-delay="1500" rotation-per-second="20deg"
-      touch-action="pan-y" environment-image="neutral" shadow-intensity="1" exposure="1.05"
-      camera-orbit="-35deg 70deg 1.6m" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed">
-      <button slot="ar-button" class="ar">Odanda gör (AR)</button>
-      <button type="button" class="raybtn" id="raybtn" aria-pressed="false">Rayı aç</button>
-      <button type="button" class="raybtn" id="kapakbtn" aria-pressed="false" style="left:140px">Kapağı gizle</button>
-    </model-viewer>
+  <section class="urun">
+    <div class="sahne" id="sahne">
+      <div class="yuk" id="yuk">Model yükleniyor…</div>
+      <div class="etiket" id="etiket"></div>
+      <div class="renk" aria-label="Kapak rengi">Kapak
+        <button type="button" data-c="#34373b" aria-pressed="true" title="Antrasit" aria-label="Antrasit" style="background:#34373b"></button>
+        <button type="button" data-c="#8e9195" aria-pressed="false" title="Gri" aria-label="Gri" style="background:#8e9195"></button>
+        <button type="button" data-c="#e9e6e0" aria-pressed="false" title="Beyaz" aria-label="Beyaz" style="background:#e9e6e0"></button>
+        <button type="button" data-c="#6b1f2e" aria-pressed="false" title="Vişne çürüğü" aria-label="Vişne çürüğü" style="background:#6b1f2e"></button>
+        <label class="palet" id="palet" title="Kendi rengini seç"><input type="color" id="renksec" value="#34373b" aria-label="Kendi rengini seç"></label>
+      </div>
+      <div class="btns">
+        <button type="button" class="b" id="raybtn" aria-pressed="false">Rayı aç</button>
+        <button type="button" class="b" id="kapakbtn" aria-pressed="false">Kapağı gizle</button>
+        <button type="button" class="b" id="donbtn" aria-pressed="true">Otomatik dönüş</button>
+        <button type="button" class="b ar" id="arbtn" hidden>Odanda gör (AR)</button>
+      </div>
+      <model-viewer id="arv" src="H3301.glb?v=10" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" loading="eager" alt="H3301 AR"></model-viewer>
+    </div>
     <aside class="kart">
       <div class="kod">H3301</div>
       <h2>Yandan teleskopik frenli raylı şişelik ve deterjanlık</h2>
@@ -61,47 +89,223 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
     </aside>
   </section>
 </main>
-<script>
-{
-  const mv = document.getElementById('mv'), btn = document.getElementById('raybtn');
-  let open = false, raf = 0, dur = 2;
-  let base = null;
-  mv.addEventListener('load', () => {
-    mv.animationName = 'Ac'; mv.play();
-    setTimeout(() => { mv.pause(); mv.currentTime = 0; dur = (mv.duration || 2) - 0.01; }, 60);
-  });
-  const kb = document.getElementById('kapakbtn');
-  kb.addEventListener('click', () => {
-    const hide = kb.getAttribute('aria-pressed') !== 'true';
-    kb.setAttribute('aria-pressed', String(hide));
-    kb.textContent = hide ? 'Kapağı göster' : 'Kapağı gizle';
-    for (const m of (mv.model ? mv.model.materials : [])) {
-      if (m.name === 'DolapAntrasitMat' || m.name === 'Kulp') {
-        m.setAlphaMode(hide ? 'BLEND' : 'OPAQUE');
-        const c = m.pbrMetallicRoughness.baseColorFactor;
-        m.pbrMetallicRoughness.setBaseColorFactor([c[0], c[1], c[2], hide ? 0 : 1]);
-      }
-    }
-  });
-  btn.addEventListener('click', () => {
-    open = !open;
-    btn.textContent = open ? 'Rayı kapat' : 'Rayı aç';
-    btn.setAttribute('aria-pressed', String(open));
-    mv.autoRotate = false;
-    if (!base) { const t = mv.getCameraTarget(); base = { x: t.x, y: t.y, z: t.z }; }
-    cancelAnimationFrame(raf);
-    const from = mv.currentTime, to = open ? dur : 0, t0 = performance.now(), ms = 1400;
-    const step = now => {
-      const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      const ct = from + (to - from) * e;
-      mv.currentTime = ct;
-      mv.cameraTarget = `${base.x}m ${base.y}m ${base.z + 0.2 * (ct / dur)}m`;
-      if (k < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-  });
-}
-</script>
 <footer>Huzur Aksesuar · Kitchen and Furniture Accessories</footer>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const host = document.getElementById("sahne");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+host.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+// krom için stüdyo ortamı: aydınlık tavan, koyu zemin, iki softbox — kromda kontrast yansıma verir
+const envScene = new THREE.Scene();
+const sg = new THREE.SphereGeometry(10, 48, 24);
+const cols = [];
+for (let i = 0; i < sg.attributes.position.count; i++) {
+  const y = sg.attributes.position.getY(i) / 10;
+  const v = y > 0.15 ? 0.35 + 0.65 * y : (y > -0.05 ? 0.22 : 0.05); // üst aydınlık, ufukta koyu bant, alt koyu
+  cols.push(v, v * 0.99, v * 0.97);
+}
+sg.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+envScene.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+for (const [x, y, z, w, h] of [[-5, 4, 4, 5, 3], [6, 3, -2, 3, 5], [0, 8, 0, 6, 6]]) {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(5), side: THREE.DoubleSide }));
+  p.position.set(x, y, z); p.lookAt(0, 0, 0); envScene.add(p);
+}
+scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+pmrem.dispose();
+scene.environmentIntensity = 0.75;
+
+const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 20);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 0.35; controls.maxDistance = 2.6;
+controls.maxPolarAngle = Math.PI * 0.53;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.9;
+
+// yumuşak anahtar ışık + gölge
+const key = new THREE.DirectionalLight(0xfff4e6, 2.2);
+key.position.set(-0.9, 1.6, 1.1);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.radius = 8; key.shadow.blurSamples = 16;
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.01;
+Object.assign(key.shadow.camera, { left: -0.6, right: 0.6, top: 0.6, bottom: -0.6, near: 0.1, far: 4 });
+scene.add(key, key.target);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d4cc, 0.35));
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.ShadowMaterial({ opacity: 0.22 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+scene.add(ground);
+
+function resize() {
+  const w = host.clientWidth, h = host.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(host); resize();
+
+// parça adları
+const PARCA = [
+  [/PlastikParca/, "Plastik bağlantı parçası", "3 no · rayı sepete tutturur, somun içine gömülü"],
+  [/SacParca/, "Sac bağlantı parçası", "4 no · ray ile tel arasında, uçları teli sarar"],
+  [/Somun/, "M4 somun", "Plastik parçanın içine gömülü"],
+  [/M4|Vida|RYSB|YHB|yildiz/, "Bağlantı vidası", "M4 ve M5 montaj vidaları"],
+  [/Bilye/, "Bilyalı kafes", "Rayın yumuşak kaymasını sağlar"],
+  [/Fren|Ayirma|Dil/, "Fren ve ayırma kolu", "Frenli kapanma mekanizması"],
+  [/Ray|Kizak/, "Frenli teleskopik ray", "46 mm · 450 mm tam açılım · 35 kg"],
+  [/KapakPlakasi/, "Kapak bağlantı plakası", "Sepeti dolap kapağına bağlar"],
+  [/SiseKapak|Kulp|Kapak/, "Dolap kapağı", "150 mm modül kapağı"],
+  [/Cerceve|AraTel|Taban|Tel|U_|Halka|Torus/, "Krom tel sepet", "Çerçeve Ø6 mm · taban Ø4 mm"],
+];
+function parcaAdi(o) {
+  for (let p = o; p; p = p.parent) for (const [re, ad, alt] of PARCA) if (re.test(p.name)) return [ad, alt];
+  return ["H3301", "Şişelik ve deterjanlık"];
+}
+
+const yuk = document.getElementById("yuk");
+const etiket = document.getElementById("etiket");
+let mixer, action, dur = 1, model, doorMeshes = [], doorMat = null, homeTarget, openShift;
+
+const gltf = await new GLTFLoader().loadAsync("H3301.glb?v=10");
+model = gltf.scene;
+model.traverse((c) => {
+  if (!c.isMesh) return;
+  c.castShadow = true; c.receiveShadow = true;
+  const m = c.material;
+  if (/Galvaniz/.test(m.name)) { m.roughness = Math.max(m.roughness, 0.42); }
+  if (m.name === "Krom") { m.metalness = 1; m.roughness = 0.06; m.color.setScalar(0.92); }
+  if (m.name === "DolapAntrasitMat" || m.name === "Kulp") doorMeshes.push(c);
+  if (m.name === "DolapAntrasitMat") doorMat = m;
+});
+// zemine oturt, ortala
+const box = new THREE.Box3().setFromObject(model);
+const ctr = box.getCenter(new THREE.Vector3());
+model.position.set(-ctr.x, -box.min.y, -ctr.z);
+scene.add(model);
+const size = box.getSize(new THREE.Vector3());
+homeTarget = new THREE.Vector3(0, size.y * 0.56, 0);
+controls.target.copy(homeTarget);
+const sph = new THREE.Spherical(1.6, THREE.MathUtils.degToRad(68), THREE.MathUtils.degToRad(-38));
+camera.position.setFromSpherical(sph).add(homeTarget);
+yuk.remove();
+
+if (gltf.animations.length) {
+  mixer = new THREE.AnimationMixer(model);
+  const clip = THREE.AnimationClip.findByName(gltf.animations, "Ac") || gltf.animations[0];
+  action = mixer.clipAction(clip);
+  action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true;
+  action.play(); action.paused = true; action.time = 0;
+  dur = clip.duration;
+  mixer.update(0);
+  // açıkken sepetin kaydığı yön: animasyon sonunda kutu merkezi farkı
+  action.time = dur; mixer.update(0);
+  const b2 = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
+  action.time = 0; mixer.update(0);
+  const b1 = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
+  openShift = b2.sub(b1).multiplyScalar(0.5);
+}
+
+// rayı aç/kapat: yumuşak geçiş
+const raybtn = document.getElementById("raybtn");
+let acik = false, tw = null;
+const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+raybtn.addEventListener("click", () => {
+  if (!action) return;
+  acik = !acik;
+  raybtn.textContent = acik ? "Rayı kapat" : "Rayı aç";
+  raybtn.setAttribute("aria-pressed", String(acik));
+  tw = { from: action.time, to: acik ? dur : 0, t: 0, len: 1.5,
+         tFrom: controls.target.clone(), tTo: acik ? homeTarget.clone().add(openShift) : homeTarget.clone() };
+});
+
+// kapağı gizle
+const kapakbtn = document.getElementById("kapakbtn");
+kapakbtn.addEventListener("click", () => {
+  const gizle = kapakbtn.getAttribute("aria-pressed") !== "true";
+  kapakbtn.setAttribute("aria-pressed", String(gizle));
+  kapakbtn.textContent = gizle ? "Kapağı göster" : "Kapağı gizle";
+  for (const m of doorMeshes) m.visible = !gizle;
+});
+
+// otomatik dönüş
+const donbtn = document.getElementById("donbtn");
+const setDon = (on) => { controls.autoRotate = on; donbtn.setAttribute("aria-pressed", String(on)); };
+donbtn.addEventListener("click", () => setDon(!controls.autoRotate));
+controls.addEventListener("start", () => setDon(false));
+
+// kapak rengi: hazır renkler + serbest palet
+let kapakRenk = "#34373b";
+const palet = document.getElementById("palet"), renksec = document.getElementById("renksec");
+function renkUygula(hex, kaynak) {
+  kapakRenk = hex;
+  if (doorMat) doorMat.color.set(hex);
+  document.querySelectorAll(".renk button").forEach((x) => x.setAttribute("aria-pressed", String(x === kaynak)));
+  palet.classList.toggle("on", kaynak === palet);
+}
+for (const b of document.querySelectorAll(".renk button")) b.addEventListener("click", () => renkUygula(b.dataset.c, b));
+renksec.addEventListener("input", () => renkUygula(renksec.value, palet));
+renkUygula(kapakRenk, document.querySelector(".renk button"));
+
+// AR: model-viewer üzerinden (iPhone Quick Look / Android Scene Viewer), seçili kapak rengiyle
+const arv = document.getElementById("arv"), arbtn = document.getElementById("arbtn");
+arv.addEventListener("load", () => { if (arv.canActivateAR) arbtn.hidden = false; });
+arbtn.addEventListener("click", () => {
+  const c = new THREE.Color(kapakRenk); // doğrusal renk, glTF baseColorFactor ile aynı uzay
+  for (const m of arv.model?.materials || []) if (m.name === "DolapAntrasitMat") m.pbrMetallicRoughness.setBaseColorFactor([c.r, c.g, c.b, 1]);
+  arv.activateAR();
+});
+
+// parçaya dokununca adını göster
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let downAt = null, hideT = 0;
+renderer.domElement.addEventListener("pointerdown", (e) => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener("pointerup", (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return; // sürükleme değil, tıklama
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObject(model, true).find((h) => h.object.visible);
+  clearTimeout(hideT);
+  if (!hit) { etiket.classList.remove("on"); return; }
+  const [ad, alt] = parcaAdi(hit.object);
+  etiket.innerHTML = "";
+  etiket.append(ad); const s = document.createElement("small"); s.textContent = alt; etiket.append(s);
+  etiket.classList.add("on");
+  hideT = setTimeout(() => etiket.classList.remove("on"), 3500);
+});
+renderer.domElement.addEventListener("pointermove", (e) => {
+  if (e.buttons) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  renderer.domElement.style.cursor = ray.intersectObject(model, true).some((h) => h.object.visible) ? "pointer" : "grab";
+});
+
+const timer = new THREE.Timer();
+timer.connect(document);
+renderer.setAnimationLoop(() => {
+  timer.update();
+  const dt = timer.getDelta();
+  if (tw) {
+    tw.t = Math.min(1, tw.t + dt / tw.len);
+    const k = ease(tw.t);
+    action.time = tw.from + (tw.to - tw.from) * k;
+    mixer.update(0);
+    controls.target.lerpVectors(tw.tFrom, tw.tTo, k);
+    if (tw.t >= 1) tw = null;
+  }
+  controls.update(dt);
+  renderer.render(scene, camera);
+});
+</script>
 </body>
 </html>
