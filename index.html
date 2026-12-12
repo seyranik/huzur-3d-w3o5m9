@@ -72,7 +72,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
         <button type="button" class="b" id="donbtn" aria-pressed="true">Otomatik dönüş</button>
         <button type="button" class="b ar" id="arbtn" hidden>Odanda gör (AR)</button>
       </div>
-      <model-viewer id="arv" src="H3301.glb?v=10" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" loading="eager" alt="H3301 AR"></model-viewer>
+      <model-viewer id="arv" src="H3301.glb?v=12" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" loading="eager" alt="H3301 AR"></model-viewer>
     </div>
     <aside class="kart">
       <div class="kod">H3301</div>
@@ -155,16 +155,17 @@ new ResizeObserver(resize).observe(host); resize();
 
 // parça adları
 const PARCA = [
-  [/PlastikParca/, "Plastik bağlantı parçası", "3 no · rayı sepete tutturur, somun içine gömülü"],
-  [/SacParca/, "Sac bağlantı parçası", "4 no · ray ile tel arasında, uçları teli sarar"],
-  [/Somun/, "M4 somun", "Plastik parçanın içine gömülü"],
-  [/M4|Vida|RYSB|YHB|yildiz/, "Bağlantı vidası", "M4 ve M5 montaj vidaları"],
-  [/Bilye/, "Bilyalı kafes", "Rayın yumuşak kaymasını sağlar"],
-  [/Fren|Ayirma|Dil/, "Fren ve ayırma kolu", "Frenli kapanma mekanizması"],
-  [/Ray|Kizak/, "Frenli teleskopik ray", "46 mm · 450 mm tam açılım · 35 kg"],
-  [/KapakPlakasi/, "Kapak bağlantı plakası", "Sepeti dolap kapağına bağlar"],
-  [/SiseKapak|Kulp|Kapak/, "Dolap kapağı", "150 mm modül kapağı"],
-  [/Cerceve|AraTel|Taban|Tel|U_|Halka|Torus/, "Krom tel sepet", "Çerçeve Ø6 mm · taban Ø4 mm"],
+  [/Ray(Alt|Ust)_Fren/, "Fren mekanizması", "Kapanırken frenler, yay ve damperle yavaşça çeker"],
+  [/Ray(Alt|Ust)_/, "Frenli teleskopik ray", "Minnes 46 × 450 mm · 3 kızak, bilyeli, sıralı açılır"],
+  [/Plastik/, "Bağlantı plastiği", "Ray tarafı · iki teli oluklarında tutar, somun içine gömülü"],
+  [/Sac/, "Sac kelepçe", "1,5 mm galvaniz · telleri plastiğe sıkıştırır"],
+  [/Somun/, "M4 flanşlı somun", "Plastiğin altıgen yuvasında"],
+  [/M5/, "M5x10 havşa başlı vida", "Braketi kapak plakasına bağlar"],
+  [/M4|Vida/, "M4x12 yıldız vida", "Sac kelepçe ve plastiği birleştirir"],
+  [/Braket/, "Kapak bağlantı braketi", "Döküm · ön U tellerini plakaya sıkıştırır"],
+  [/KapakPlakasi/, "Kapak bağlantı plakası", "1 mm sac · dolap kapağına vidalanır"],
+  [/SiseBolmesi/, "Şişe bölmesi", "Alt rafta şişeleri ayırır, tele tıklanır"],
+  [/Cerceve|AraTel|Taban|U_/, "Krom tel sepet", "Çerçeve Ø6 mm · taban Ø4 mm"],
 ];
 function parcaAdi(o) {
   for (let p = o; p; p = p.parent) for (const [re, ad, alt] of PARCA) if (re.test(p.name)) return [ad, alt];
@@ -175,7 +176,7 @@ const yuk = document.getElementById("yuk");
 const etiket = document.getElementById("etiket");
 let mixer, action, dur = 1, model, doorMeshes = [], doorMat = null, homeTarget, openShift;
 
-const gltf = await new GLTFLoader().loadAsync("H3301.glb?v=10");
+const gltf = await new GLTFLoader().loadAsync("H3301.glb?v=12");
 model = gltf.scene;
 model.traverse((c) => {
   if (!c.isMesh) return;
@@ -198,6 +199,8 @@ const sph = new THREE.Spherical(1.6, THREE.MathUtils.degToRad(68), THREE.MathUti
 camera.position.setFromSpherical(sph).add(homeTarget);
 yuk.remove();
 
+if (!gltf.animations.length) document.getElementById("raybtn").style.display = "none";
+if (!doorMeshes.length) { document.getElementById("kapakbtn").style.display = "none"; const rk = document.querySelector(".renk"); if (rk) rk.style.display = "none"; }
 if (gltf.animations.length) {
   mixer = new THREE.AnimationMixer(model);
   const clip = THREE.AnimationClip.findByName(gltf.animations, "Ac") || gltf.animations[0];
