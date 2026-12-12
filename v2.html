@@ -227,7 +227,7 @@ raybtn.addEventListener("click", () => {
   raybtn.textContent = acik ? "Rayı kapat" : "Rayı aç";
   raybtn.setAttribute("aria-pressed", String(acik));
   tw = { from: action.time, to: acik ? dur : 0, t: 0, len: 1.5,
-         tFrom: controls.target.clone(), tTo: acik ? homeTarget.clone().add(openShift) : homeTarget.clone() };
+         tFrom: controls.target.clone(), tTo: controls.target.clone() };   // kamera sabit: dolap tarafı (ray + fren) yerinde kalır, sadece sepet + kapak açılır
 });
 
 // kapağı gizle
