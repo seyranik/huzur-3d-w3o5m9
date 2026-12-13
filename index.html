@@ -46,6 +46,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:16px 0 0;font
 dt{color:var(--mut)}dd{margin:0;text-align:right}
 .ipucu{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
 .ipucu a{color:var(--ink)}
+.varyant{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.varyant .b{min-height:44px}
 footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
 </style>
 </head>
@@ -55,6 +57,10 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
   <p>Çevirmek için sürükleyin · Yakınlaştırmak için kaydırın · Parçaya dokunun, adını görün</p>
 </header>
 <main>
+  <div class="varyant" role="group" aria-label="Ray seçimi">
+    <button type="button" class="b" data-v="frenli" aria-pressed="true">H3301 frenli teleskopik raylı</button>
+    <button type="button" class="b" data-v="frensiz" aria-pressed="false">H3301 frensiz teleskopik raylı</button>
+  </div>
   <section class="urun">
     <div class="sahne" id="sahne">
       <div class="yuk" id="yuk">Model yükleniyor…</div>
@@ -72,17 +78,17 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
         <button type="button" class="b" id="donbtn" aria-pressed="true">Otomatik dönüş</button>
         <button type="button" class="b ar" id="arbtn" hidden>Odanda gör (AR)</button>
       </div>
-      <model-viewer id="arv" src="H3301.glb?v=13" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" loading="eager" alt="H3301 AR"></model-viewer>
+      <model-viewer id="arv" src="H3301.glb?v=14" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" loading="eager" alt="H3301 AR"></model-viewer>
     </div>
     <aside class="kart">
       <div class="kod">H3301</div>
-      <h2>Yandan teleskopik frenli raylı şişelik ve deterjanlık</h2>
+      <h2 id="baslik">Yandan teleskopik frenli raylı şişelik ve deterjanlık</h2>
       <div class="olcu">105 × 470 × 470 <small>mm</small></div>
       <dl>
         <dt>Dolap genişliği</dt><dd>150 mm</dd>
         <dt>Çerçeve teli</dt><dd>Ø 6 mm</dd>
         <dt>Taban ve ara tel</dt><dd>Ø 4 mm</dd>
-        <dt>Ray</dt><dd>46 × 450 mm, frenli</dd>
+        <dt>Ray</dt><dd id="rayozellik">46 × 450 mm, frenli</dd>
         <dt>Yüzey</dt><dd>Krom</dd>
       </dl>
       <p class="ipucu">Telefonda "Odanda gör" ile ürünü gerçek boyutuyla dolabınızın önüne yerleştirebilirsiniz.</p>
@@ -156,7 +162,7 @@ new ResizeObserver(resize).observe(host); resize();
 // parça adları
 const PARCA = [
   [/Ray(Alt|Ust)_Fren/, "Fren mekanizması", "Kapanırken frenler, yay ve damperle yavaşça çeker"],
-  [/Ray(Alt|Ust)_/, "Frenli teleskopik ray", "Minnes 46 × 450 mm · 3 kızak, bilyeli, sıralı açılır"],
+  [/Ray(Alt|Ust)_/, "Teleskopik ray", "Minnes 46 × 450 mm · 3 kızak, bilyeli, sıralı açılır"],
   [/Plastik/, "Bağlantı plastiği", "Ray tarafı · iki teli oluklarında tutar, somun içine gömülü"],
   [/Sac/, "Sac kelepçe", "1,5 mm galvaniz · telleri plastiğe sıkıştırır"],
   [/Somun/, "M4 flanşlı somun", "Plastiğin altıgen yuvasında"],
@@ -176,45 +182,72 @@ const yuk = document.getElementById("yuk");
 const etiket = document.getElementById("etiket");
 let mixer, action, dur = 1, model, doorMeshes = [], doorMat = null, homeTarget, openShift;
 
-const gltf = await new GLTFLoader().loadAsync("H3301.glb?v=13");
-model = gltf.scene;
-model.traverse((c) => {
-  if (!c.isMesh) return;
-  c.castShadow = true; c.receiveShadow = true;
-  const m = c.material;
-  if (/Galvaniz/.test(m.name)) { m.roughness = Math.max(m.roughness, 0.42); }
-  if (m.name === "Krom") { m.metalness = 1; m.roughness = 0.06; m.color.setScalar(0.92); }
-  if (m.name === "DolapAntrasitMat" || m.name === "Kulp") doorMeshes.push(c);
-  if (m.name === "DolapAntrasitMat") doorMat = m;
-});
-// zemine oturt, ortala
-const box = new THREE.Box3().setFromObject(model);
-const ctr = box.getCenter(new THREE.Vector3());
-model.position.set(-ctr.x, -box.min.y, -ctr.z);
-scene.add(model);
-const size = box.getSize(new THREE.Vector3());
-homeTarget = new THREE.Vector3(0, size.y * 0.56, 0);
-controls.target.copy(homeTarget);
-const sph = new THREE.Spherical(1.6, THREE.MathUtils.degToRad(68), THREE.MathUtils.degToRad(-38));
-camera.position.setFromSpherical(sph).add(homeTarget);
-yuk.remove();
+const VARYANT = {
+  frenli:  { glb: "H3301.glb?v=14",         baslik: "Yandan teleskopik frenli raylı şişelik ve deterjanlık",  ray: "46 × 450 mm, frenli",  ad: "Frenli teleskopik ray" },
+  frensiz: { glb: "H3301_frensiz.glb?v=14", baslik: "Yandan teleskopik frensiz raylı şişelik ve deterjanlık", ray: "46 × 450 mm, frensiz", ad: "Frensiz teleskopik ray" },
+};
+const loader = new GLTFLoader();
+let ilkYukleme = true, yukNo = 0;
+async function yukle(v) {
+  const V = VARYANT[v], no = ++yukNo;
+  document.querySelectorAll(".varyant .b").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === v)));
+  document.getElementById("baslik").textContent = V.baslik;
+  document.getElementById("rayozellik").textContent = V.ray;
+  PARCA[1][1] = V.ad;
+  arv.src = V.glb; arbtn.hidden = true;
+  if (!ilkYukleme) host.append(yuk);
+  const gltf = await loader.loadAsync(V.glb);
+  if (no !== yukNo) return;   // bu arada başka seçim yapıldı
+  if (model) { scene.remove(model); model.traverse((c) => { if (c.isMesh) { c.geometry.dispose(); c.material.dispose(); } }); }
+  if (mixer) mixer.stopAllAction();
+  mixer = action = null; tw = null; doorMeshes = []; doorMat = null;
+  acik = false; raybtn.textContent = "Rayı aç"; raybtn.setAttribute("aria-pressed", "false");
+  model = gltf.scene;
+  model.traverse((c) => {
+    if (!c.isMesh) return;
+    c.castShadow = true; c.receiveShadow = true;
+    const m = c.material;
+    if (/Galvaniz/.test(m.name)) { m.roughness = Math.max(m.roughness, 0.42); }
+    if (m.name === "Krom") { m.metalness = 1; m.roughness = 0.06; m.color.setScalar(0.92); }
+    if (m.name === "DolapAntrasitMat" || m.name === "Kulp") doorMeshes.push(c);
+    if (m.name === "DolapAntrasitMat") doorMat = m;
+  });
+  // zemine oturt, ortala
+  const box = new THREE.Box3().setFromObject(model);
+  const ctr = box.getCenter(new THREE.Vector3());
+  model.position.set(-ctr.x, -box.min.y, -ctr.z);
+  scene.add(model);
+  const size = box.getSize(new THREE.Vector3());
+  homeTarget = new THREE.Vector3(0, size.y * 0.56, 0);
+  if (ilkYukleme) {
+    controls.target.copy(homeTarget);
+    const sph = new THREE.Spherical(1.6, THREE.MathUtils.degToRad(68), THREE.MathUtils.degToRad(-38));
+    camera.position.setFromSpherical(sph).add(homeTarget);
+  }
+  ilkYukleme = false;
+  yuk.remove();
 
-if (!gltf.animations.length) document.getElementById("raybtn").style.display = "none";
-if (!doorMeshes.length) { document.getElementById("kapakbtn").style.display = "none"; const rk = document.querySelector(".renk"); if (rk) rk.style.display = "none"; }
-if (gltf.animations.length) {
-  mixer = new THREE.AnimationMixer(model);
-  const clip = THREE.AnimationClip.findByName(gltf.animations, "Ac") || gltf.animations[0];
-  action = mixer.clipAction(clip);
-  action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true;
-  action.play(); action.paused = true; action.time = 0;
-  dur = clip.duration;
-  mixer.update(0);
-  // açıkken sepetin kaydığı yön: animasyon sonunda kutu merkezi farkı
-  action.time = dur; mixer.update(0);
-  const b2 = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
-  action.time = 0; mixer.update(0);
-  const b1 = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
-  openShift = b2.sub(b1).multiplyScalar(0.5);
+  document.getElementById("raybtn").style.display = gltf.animations.length ? "" : "none";
+  const kapakVar = doorMeshes.length > 0;
+  document.getElementById("kapakbtn").style.display = kapakVar ? "" : "none";
+  const rk = document.querySelector(".renk"); if (rk) rk.style.display = kapakVar ? "" : "none";
+  const gizli = kapakbtn.getAttribute("aria-pressed") === "true";
+  for (const m of doorMeshes) m.visible = !gizli;
+  if (doorMat) doorMat.color.set(kapakRenk);
+  if (gltf.animations.length) {
+    mixer = new THREE.AnimationMixer(model);
+    const clip = THREE.AnimationClip.findByName(gltf.animations, "Ac") || gltf.animations[0];
+    action = mixer.clipAction(clip);
+    action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true;
+    action.play(); action.paused = true; action.time = 0;
+    dur = clip.duration;
+    mixer.update(0);
+    action.time = dur; mixer.update(0);
+    const b2 = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
+    action.time = 0; mixer.update(0);
+    const b1 = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
+    openShift = b2.sub(b1).multiplyScalar(0.5);
+  }
 }
 
 // rayı aç/kapat: yumuşak geçiş
@@ -292,6 +325,14 @@ renderer.domElement.addEventListener("pointermove", (e) => {
   ray.setFromCamera(ptr, camera);
   renderer.domElement.style.cursor = ray.intersectObject(model, true).some((h) => h.object.visible) ? "pointer" : "grab";
 });
+
+const varyantIlk = new URLSearchParams(location.search).get("ray") === "frensiz" ? "frensiz" : "frenli";
+for (const b of document.querySelectorAll(".varyant .b")) b.addEventListener("click", () => {
+  if (b.getAttribute("aria-pressed") === "true") return;
+  history.replaceState(null, "", b.dataset.v === "frensiz" ? "?ray=frensiz" : location.pathname);
+  yukle(b.dataset.v);
+});
+await yukle(varyantIlk);
 
 const timer = new THREE.Timer();
 timer.connect(document);

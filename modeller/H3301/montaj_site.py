@@ -4,7 +4,7 @@
 import bpy, os, sys, json, glob, importlib.util
 from mathutils import Vector, Matrix
 RF = os.environ["RF"]; sys.path.insert(0, RF)
-spec = importlib.util.spec_from_file_location("p8f", os.path.join(RF, "parca8_ray_frenli.py")); P = importlib.util.module_from_spec(spec); spec.loader.exec_module(P)
+spec = importlib.util.spec_from_file_location("p8f", os.environ.get("SCRIPT", os.path.join(RF, "parca8_ray_frenli.py"))); P = importlib.util.module_from_spec(spec); spec.loader.exec_module(P)
 FR = 48; MM = 0.001
 D = {}
 for f in glob.glob(os.environ["PROBE"]): D.update(json.load(open(f)))
@@ -22,9 +22,9 @@ def desc(o):
     for c in o.children: out += [c] + desc(c)
     return out
 
-# Sepet klipsleri: frenli uç kızakta vidalar ön boyuna oval (önden 32.7) ve arka oval (önden 329.3, mavi tırnak-mandal arası) içinden geçer
+# Sepet klipsleri (SCRIPT=frenli ya da frensiz betik): frenli uç kızakta vidalar ön boyuna oval (önden 32.7) ve arka oval (önden 329.3, mavi tırnak-mandal arası) içinden geçer
 bpy.context.scene.frame_set(0)
-KLIPS = {"0": 32.7, "1": P.FI_OVAL}
+KLIPS = {"0": 32.7, "1": P.FI_OVAL if hasattr(P, "FI_OVAL") else P.L_IC - 30.8}   # frensiz: arka grup oval, arka uçtan 30.8
 for tag in ("Alt", "Ust"):
     E = bpy.data.objects[f"Ray_{tag}"]; Ei = E.matrix_world.inverted()
     for k, u in KLIPS.items():
