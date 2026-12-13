@@ -72,7 +72,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
         <button type="button" class="b" id="donbtn" aria-pressed="true">Otomatik dönüş</button>
         <button type="button" class="b ar" id="arbtn" hidden>Odanda gör (AR)</button>
       </div>
-      <model-viewer id="arv" src="H3301.glb?v=12" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" loading="eager" alt="H3301 AR"></model-viewer>
+      <model-viewer id="arv" src="H3301.glb?v=13" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" loading="eager" alt="H3301 AR"></model-viewer>
     </div>
     <aside class="kart">
       <div class="kod">H3301</div>
@@ -176,7 +176,7 @@ const yuk = document.getElementById("yuk");
 const etiket = document.getElementById("etiket");
 let mixer, action, dur = 1, model, doorMeshes = [], doorMat = null, homeTarget, openShift;
 
-const gltf = await new GLTFLoader().loadAsync("H3301.glb?v=12");
+const gltf = await new GLTFLoader().loadAsync("H3301.glb?v=13");
 model = gltf.scene;
 model.traverse((c) => {
   if (!c.isMesh) return;
