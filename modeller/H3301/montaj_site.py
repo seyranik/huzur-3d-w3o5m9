@@ -8,15 +8,28 @@ spec = importlib.util.spec_from_file_location("p8f", os.environ.get("SCRIPT", os
 FR = 48; MM = 0.001
 D = {}
 for f in glob.glob(os.environ["PROBE"]): D.update(json.load(open(f)))
-pulls = [440.0*f/FR for f in range(FR + 1)]
+PMAX = float(os.environ.get('PMAX', '440'))   # frensiz: uç kızak tam açıkta 449.6 (13 Ara foto, vida orta pencerede)
+pulls = [PMAX*f/FR for f in range(FR + 1)]
 for p in pulls: assert str(float(p)) in D, p
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=os.environ["SRC"])
 sc = bpy.context.scene; sc.render.fps = 24; sc.frame_start = 0; sc.frame_end = FR
+def fcs(act):
+    out = list(getattr(act, "fcurves", []) or [])
+    for lay in getattr(act, "layers", []):
+        for st in lay.strips:
+            for cb in st.channelbags: out += list(cb.fcurves)
+    return out
 for o in sc.objects:
     ad = o.animation_data
     if ad and ad.action:
         for t in list(ad.nla_tracks): ad.nla_tracks.remove(t)
+        if PMAX != 440.0 and not o.name.startswith("Ray"):
+            for fc in fcs(ad.action):
+                if fc.data_path == "location":
+                    for k in fc.keyframe_points:
+                        k.co.y *= PMAX/440.0; k.handle_left.y *= PMAX/440.0; k.handle_right.y *= PMAX/440.0
+            print("olcek", o.name)
 def desc(o): 
     out = []
     for c in o.children: out += [c] + desc(c)
