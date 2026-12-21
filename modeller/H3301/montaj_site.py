@@ -65,6 +65,8 @@ for tag in ("Alt", "Ust"):
         if o not in before and o.type != "MESH": bpy.data.objects.remove(o, do_unlink=True)
     for o in new:
         n0 = o.name
+        if tuple(o.rotation_euler) != (0.0, 0.0, 0.0):   # dönüşü mesh'e işle: aşağıdaki sx uzaması ray boyunca (X) çalışsın (piston mili)
+            o.data.transform(o.rotation_euler.to_matrix().to_4x4()); o.rotation_euler = (0, 0, 0)
         for c in o.users_collection: c.objects.unlink(o)
         sc.collection.objects.link(o)
         o.name = n0.replace("Ray_", f"Ray{tag}_", 1)
