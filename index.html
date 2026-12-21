@@ -78,7 +78,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 32px}
         <button type="button" class="b" id="donbtn" aria-pressed="true">Otomatik dönüş</button>
         <button type="button" class="b ar" id="arbtn" hidden>Odanda gör (AR)</button>
       </div>
-      <model-viewer id="arv" src="H3301.glb?v=14" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" loading="eager" alt="H3301 AR"></model-viewer>
+      <model-viewer id="arv" src="H3301.glb?v=16" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" loading="eager" alt="H3301 AR"></model-viewer>
     </div>
     <aside class="kart">
       <div class="kod">H3301</div>
@@ -183,7 +183,7 @@ const etiket = document.getElementById("etiket");
 let mixer, action, dur = 1, model, doorMeshes = [], doorMat = null, homeTarget, openShift;
 
 const VARYANT = {
-  frenli:  { glb: "H3301.glb?v=14",         baslik: "Yandan teleskopik frenli raylı şişelik ve deterjanlık",  ray: "46 × 450 mm, frenli",  ad: "Frenli teleskopik ray" },
+  frenli:  { glb: "H3301.glb?v=16",         baslik: "Yandan teleskopik frenli raylı şişelik ve deterjanlık",  ray: "46 × 450 mm, frenli",  ad: "Frenli teleskopik ray" },
   frensiz: { glb: "H3301_frensiz.glb?v=15", baslik: "Yandan teleskopik frensiz raylı şişelik ve deterjanlık", ray: "46 × 450 mm, frensiz", ad: "Frensiz teleskopik ray" },
 };
 const loader = new GLTFLoader();

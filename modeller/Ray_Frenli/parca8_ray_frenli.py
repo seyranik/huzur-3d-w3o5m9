@@ -1,4 +1,4 @@
-# Parça 8 – Minnes 46SC x 450 FRENLİ teleskopik ray, v2 (13 Ara 2026)
+# Parça 8 – Minnes 46SC x 450 FRENLİ teleskopik ray, v3 (22 Ara 2026; düzeltmeler tek tek onaylandı, dış kızak arka ucu v2 haliyle bırakıldı)
 # TEMEL: ../Ray_Frensiz/parca9_ray_frensiz.py (v4, onaylı). Kesitler, sac kalınlıkları, büküm yarıçapları, delikler,
 # siyah ön kapak, siyah ayırma mandalı, bilye kafesleri frensizden AYNEN alınır. Fotoğrafı gelen farklar (IMG_6949-6956):
 #   1) dış kızak arka ucundaki mavi + yeşil fren (soft-close) ünitesi ve onun dış kızak delikleri (IMG_6951-6956)
@@ -15,18 +15,25 @@ sys.path.insert(0, HERE)
 from parca8_ray import (sweep_x, sac, capsule_y, prism_y, sb2, cap_shp, plate_y, prism_z, u_slot, mat, finish, balls, spring,
                         P_DIS, P_ORTA, P_IC, R_DIS, R_ORTA, R_IC, T_DIS, T_ORTA, T_IC, L_DIS, L_IC)
 from plaka import box, diff, MM
+import bmesh
+_finish = finish
+def finish(o, m, ang=35):
+    """v3: aynı noktadaki çift köşeler kaynatılır (v2'de plaka parçaların kenarları açıktı), sonra kütüphanedeki finish."""
+    if o.type == "MESH":
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bm.to_mesh(o.data); bm.free()
+    return _finish(o, m, ang)
 from shapely.geometry import LineString, Polygon, Point, box as sb
 from shapely.ops import unary_union
 from shapely.affinity import scale, affine_transform
 
 # ---- frensizle aynı sabitler
-CL_DIS = 430.0
-CL_ICF = 196.0
+CL_DIS = 148.0        # v3: siyah dış kafes sabit boylu (IMG_6860 148.3, IMG_6913 147; v2: örtüşme boyunca 317)
+CL_ICF = 150.0        # v3: frenlide iç kafes 6 pencereli, yanda 12 bilye (IMG_6860/6913; v2: frensizin 196/8 penceresi)
 XI0 = 0.0
-XM0 = 13.5
+XM0 = 9.5            # v3: kapalıda orta kızak ön ucu (IMG_6860: hem arka uç, hem uç kızak deliklerinden görünen pencere kenarları; v2: 13.5)
 # ---- frenliye özgü
 L_ORTA_FR = 321.0     # frenli orta kızak: 321 (IMG_6913 frenli/frensiz yan yana tam açık, frensiz 424 ile oranlı; IMG_6860 kapalıda arka ucu yeşilin önünde)
-T_ORTA_YOL = 164.0    # orta kızak en çok bu kadar çıkar (eski frenli çizim: 440 * 164/440)
+T_ORTA_YOL = 166.5    # orta kızak en çok bu kadar çıkar (eski frenli çizim: 440 * 164/440)
 T_IC_YOL = 440.0 - T_ORTA_YOL
 # uç kızak (FI: ön uçtan) — IMG_6949 kumpaslı (7.3 px/mm ray düzleminde; ölçek frensiz orta grup deliklerinden), ±0.7 mm
 FI_PERCIN = 318.1     # siyah mandal perçini: frensizdeki tekil Ø4.6 deliğin yerinde (frensizde 292.2'deydi)
@@ -35,10 +42,10 @@ FI_TIR_ON, FI_TIR_ARKA = 333.8, 363.2   # mavi tırnağın ön ve arka kenarı (
 FI_TIR_PERCIN = 339.3
 # fren ünitesi: u = mavi kapağın arka (dış) yüzünden öne doğru mm; kapak sacın ucundan 3 mm taşar
 KAPAK_TASMA = 3.0
-U_PIM = 161.7         # yeşil taşıyıcı pimi (kurulu konum, IMG_6951 / 6953)
+U_PIM = 161.0         # yeşil taşıyıcı pimi (kurulu konum, IMG_6951 / 6953)
 Z_PIM_KURULU, Z_PIM_KANCA = -2.2, 2.6   # pim yeşildeki enine ovalde kayar: kuruluyken kanalda, yakalanınca kanca cebinde
 T_CEP = 18.1          # tırnağın arka kenarından kanca cebinin ortası
-U_GOV_ON = 88.0       # mavi gövdenin ön ucu (IMG_6951)
+U_GOV_ON = 86.3       # mavi gövdenin ön ucu (IMG_6951)
 
 
 def build(pull=0.0, xm=None):
@@ -50,8 +57,12 @@ def build(pull=0.0, xm=None):
     M_GRI = mat("DamperGri", (0.075, 0.078, 0.08), 0.0, 0.40)
     parts = []
     xo = 0.0
-    xm = XM0 - max(0.0, pull - T_IC_YOL) if xm is None else xm
     xi = -pull + XI0
+    if xm is None:
+        # v3: açılışın başında yeşil taşıyıcı (~55 mm) öne gelirken önündeki orta kızağı iter; v2'de orta kızak durduğu için yeşil içinden geçiyordu
+        d_ = max(0.0, (xi + FI_TIR_ARKA - T_CEP) - (L_DIS + KAPAK_TASMA - U_PIM))
+        yesil_uc = L_DIS + KAPAK_TASMA - 172.35 + d_
+        xm = min(XM0 - max(0.0, pull - T_IC_YOL), yesil_uc - 0.2 - L_ORTA_FR)
     F = lambda u: xo + u
     R = lambda u: xo + L_DIS - u               # dış kızak sacın arka ucundan
     RB = lambda u: xo + L_DIS + KAPAK_TASMA - u   # fren: mavi kapağın dış yüzünden
@@ -102,17 +113,19 @@ def build(pull=0.0, xm=None):
     LO = L_ORTA_FR
     orta = sweep_x("Ray_OrtaKizak", sac(P_ORTA, T_ORTA, radii=R_ORTA), xm, xm + LO)
     W_PEN = 10.5
+    # v3: arka pencere YOK, basık yuva YOK. IMG_6913'te görünen "yuva delikleri" aslında pencereden görünen DIŞ kızak delikleri
+    # (F 6 / 15 / 25.4 / 35 ile birebir). Pencerenin arka ucu ön uçtan 198 (6913 + 6860); ön ucu en az 154'e uzanıyor (TAHMİN).
     oc = [capsule_y("o_pen_on", xm + 43.9, 0, 38.3, W_PEN, y0=0, y1=5),
-          capsule_y("o_pen_orta", xm + 148.85, 0, 40.1, W_PEN, y0=0, y1=5),
-          capsule_y("o_pen_arka", xm + LO - 21.0, 0, 35.7, W_PEN, y0=0, y1=5)]      # arka pencere: arka uçtan 3.1-38.8 (frensizdeki gibi, tahmin)
-    yuva_o = cap_shp(xm + 223.5, 0, 24.0, W_PEN)
-    oc.append(prism_y("o_yuva", yuva_o, 2.85, 5.0))
+          capsule_y("o_pen_orta", xm + 176.0, 0, 44.0, W_PEN, y0=0, y1=5)]
     oc.append(prism_y("o_onpen", sb2(xm + 14.8, -5.5, xm + 22.0, 5.5).buffer(-0.8, 8).buffer(0.8, 8), 0, 5))
-    oc += [capsule_y("o_r1", xm + 226.1, 0, 6.5, 6.5, y0=0, y1=5), capsule_y("o_r2", xm + 216.7, 0, 3.5, 3.5, y0=0, y1=5)]
-    oc += [prism_y(f"o_tk{s_}", sb2(xm + LO - 82.4, s_*4.3 - 1.2, xm + LO - 78.8, s_*4.3 + 1.2), 0, 5) for s_ in (-1, 1)]  # arka uçtan (tahmin)
+    oc += [prism_y(f"o_tk{s_}", sb2(xm + LO - 17.6, s_*6.6 - 1.4, xm + LO - 12.3, s_*6.6 + 1.4), 0, 5) for s_ in (-1, 1)]   # arka uçtan 12.3-17.6 (IMG_6913)
+    # arka uçta gövde dudaklardan geride biter: ortada 4.3, yanlarda 2.4 mm (IMG_6913)
+    XE = xm + LO
+    oc.append(prism_y("o_arka", Polygon([(XE + 1, -15.0), (XE - 2.4, -15.0), (XE - 2.4, -10.0), (XE - 4.3, -8.4), (XE - 4.3, 8.4), (XE - 2.4, 10.0),
+                                         (XE - 2.4, 15.0), (XE + 1, 15.0)]), 0, 4.6))
     diff(orta, oc); parts.append(finish(orta, M_RAY))
-    yuva_alt = yuva_o.difference(unary_union([Point(xm + 226.1, 0).buffer(3.25, 32), Point(xm + 216.7, 0).buffer(1.75, 32)]))
-    parts.append(finish(plate_y("Ray_OrtaKizak_Yuva", yuva_alt, 1.35, 1.95), M_RAY))
+    parts.append(finish(plate_y("Ray_OrtaKizak_ArkaTampon", sb2(XE - 5.6, -4.5, XE - 1.2, 4.5).buffer(-0.5, 8).buffer(0.5, 8), 1.7, 3.7),
+                        mat("TamponMavimsi", (0.35, 0.45, 0.75), 0.0, 0.25)))   # mavimsi saydam tampon (IMG_6913); kalınlık TAHMİN
     # siyah ön kapak (frensizle birebir)
     bos = unary_union([sac(P_IC, T_IC + 0.5, radii=R_IC), sac(P_DIS, T_DIS + 0.1, radii=R_DIS)])
     alin = unary_union([sac(P_ORTA, T_ORTA + 1.6, radii=R_ORTA), sb2(1.3, -16.0, 3.45, 16.0), sb2(3.0, -10.3, 6.4, 10.3)]).difference(bos)
@@ -147,8 +160,13 @@ def build(pull=0.0, xm=None):
     icc.append(capsule_y("i_percin", PERCIN_X, 0, 5.0, 5.0, y0=y0i, y1=y1i))
     icc.append(capsule_y("i_oval", FI(FI_OVAL), 0, 9.0, 4.5, y0=y0i, y1=y1i))
     icc.append(capsule_y("i_tirpercin", FI(FI_TIR_PERCIN), -1.35, 4.0, 4.0, y0=y0i, y1=y1i))
-    # arka uç çentiği: frenlide düz dikdörtgen, en 10.0, derinlik 6.7, iç köşeler R1 (IMG_6949 yakın)
-    icc.append(prism_y("i_centik", sb2(RI(6.7), -5.0, RI(-1.0), 5.0).buffer(-1.0, 12).buffer(1.0, 12), y0i, y1i))
+    # v3: mavi tırnağın sacdan görünen iki penceresi (IMG_6860 / 6913; ±0.7 mm)
+    PEN_B = Polygon([(3.9, -7.0), (17.0, -7.0), (17.0, 1.0), (8.0, 1.0), (3.9, -1.1)]).buffer(-1.2, 12).buffer(1.2, 12)
+    PEN_K = LineString([(5.6, 5.95), (9.4, 5.95)]).buffer(1.6, 24)
+    _t2x = lambda shp: affine_transform(shp, [-1, 0, 0, -1, FI(FI_TIR_ARKA), 0])
+    icc += [prism_y("i_penb", _t2x(PEN_B), y0i, y1i), prism_y("i_penk", _t2x(PEN_K), y0i, y1i)]
+    # arka uç çentiği: v3 yamuk: dipte 10.1, ağızda 12.7, derinlik 6.7 (IMG_6949 yakın, 7.3 px/mm; v2 düz dikdörtgendi)
+    icc.append(prism_y("i_centik", Polygon([(RI(6.7), -5.05), (RI(0.0), -6.35), (RI(-1.0), -6.35), (RI(-1.0), 6.35), (RI(0.0), 6.35), (RI(6.7), 5.05)]).buffer(-0.6, 12).buffer(0.6, 12), y0i, y1i))
     icc.append(prism_y("i_on", sb2(xi - 1, -8.65, xi + 2.3, 8.65), y0i, y1i))
     diff(ic, icc); parts.append(finish(ic, M_RAY))
     ftab = sac([(xi + 2.35, 12.1), (xi + T_IC/2, 12.1), (xi + T_IC/2, 6.0)], T_IC, mirror=False, radii=[1.0 + T_IC/2])
@@ -178,7 +196,16 @@ def build(pull=0.0, xm=None):
         parts.append(finish(plate_y(f"Ray_IcKizak_{tag}_Govde", boru, y_ust - 0.4, 13.1), M_CELIK))
         yaka = Point(xc, zc).buffer(3.3, 48).difference(Point(xc, zc).buffer(2.2, 40))
         parts.append(finish(plate_y(f"Ray_IcKizak_{tag}_Yaka", yaka, 12.7, 13.2), M_RAY))
-    kusgozu("Percin", PERCIN_X, 0, 9.2)
+    # v3: frenlide mandal perçini kuşgözü değil, tırnaktaki gibi dolu ve kubbe başlı (IMG_6949 / 6950); arkası çukurlu yaka (IMG_6860 / 6913)
+    def dolu_percin(tag, xc, zc, y_bas, r_bas):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=r_bas*MM, location=(xc*MM, y_bas*MM, zc*MM))
+        o = bpy.context.object; o.scale = (1, 0.42, 1); o.name = f"Ray_IcKizak_{tag}_Bas"
+        bpy.ops.object.transform_apply(scale=True)
+        diff(o, [box("pk", (xc - 5)*MM, (xc + 5)*MM, y_bas*MM, (y_bas + 3)*MM, (zc - 5)*MM, (zc + 5)*MM)])
+        parts.append(finish(o, M_CELIK))
+        parts.append(finish(plate_y(f"Ray_IcKizak_{tag}_Govde", Point(xc, zc).buffer(1.95, 32), y_bas, 12.75), M_CELIK))
+        parts.append(finish(plate_y(f"Ray_IcKizak_{tag}_Yaka", Point(xc, zc).buffer(2.95, 40).difference(Point(xc, zc).buffer(1.45, 32)), 12.7, 13.3), M_RAY))
+    dolu_percin("Percin", PERCIN_X, 0, 9.2, 3.4)
 
     # ---- MAVİ TIRNAK (IMG_6950 yakın, 10.4 px/mm; IMG_6949 kumpaslı konum). Web'in iç yüzünde, perçinle sabit.
     # Yerel koordinat: t = tırnağın arka kenarından öne mm, z (aşağı +, mandal ile aynı yön). Pim, arkadan açılan kanaldan girer,
@@ -205,25 +232,25 @@ def build(pull=0.0, xm=None):
          [prism_y(f"ti{k}", p, YT0 - 1, YT0 + 0.25) for k, p in enumerate(izl)])
     parts.append(finish(tob, M_MAVI, 60))
     # tırnak perçini: yuvarlak başlı dolu perçin (IMG_6950: Ø6.3 kubbe, ortasında nokta), arkada ezilmiş yaka
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=3.15*MM, location=(FI(FI_TIR_PERCIN)*MM, (YT0 + 0.8)*MM, -1.35*MM))
-    o = bpy.context.object; o.scale = (1, 0.42, 1); o.name = "Ray_IcKizak_TirnakPercin_Bas"
-    bpy.ops.object.transform_apply(scale=True)
-    diff(o, [box("pk", (FI(FI_TIR_PERCIN) - 5)*MM, (FI(FI_TIR_PERCIN) + 5)*MM, (YT0 + 0.8)*MM, (YT0 + 3)*MM, -6*MM, 4*MM)])
-    parts.append(finish(o, M_CELIK))
-    parts.append(finish(plate_y("Ray_IcKizak_TirnakPercin_Govde", Point(FI(FI_TIR_PERCIN), -1.35).buffer(1.95, 32), YT0 + 0.8, 13.1), M_CELIK))
-    parts.append(finish(plate_y("Ray_IcKizak_TirnakPercin_Yaka", Point(FI(FI_TIR_PERCIN), -1.35).buffer(3.0, 40), 12.7, 13.2), M_RAY))
+    dolu_percin("TirnakPercin", FI(FI_TIR_PERCIN), -1.35, YT0 + 0.8, 3.15)
+    # v3: tırnağın sac pencerelerine oturan iki çıkıntısı (dıştan mavi görünür)
+    buy = PEN_B.buffer(-0.25, 8); kuc = PEN_K.buffer(-0.25, 8)
+    bo = plate_y("Ray_IcKizak_TirnakCikintiBuyuk_MAVI", t2x(buy), 11.4, 12.6)
+    diff(bo, [prism_y("tcb", t2x(PEN_B.buffer(-1.5, 8)), 12.25, 13.5)]); parts.append(finish(bo, M_MAVI, 60))
+    ko = plate_y("Ray_IcKizak_TirnakCikintiKucuk_MAVI", t2x(kuc), 11.4, 12.6)
+    diff(ko, [prism_y("tck", t2x(LineString([(5.4, 5.95), (9.6, 5.95)]).buffer(0.4, 8)), 12.25, 13.5)]); parts.append(finish(ko, M_MAVI, 60))
 
     # ================= bilye kafesleri (frensizle aynı)
     def kafes_kesit(yc, zc, r):
         ring = Point(yc, zc).buffer(r + 0.75, 32).difference(Point(yc, zc).buffer(r + 0.1, 32))
         return ring.difference(sb2(yc - r*0.55, zc - r - 2, yc + r*0.55, zc + r + 2))
-    a0, a1 = max(xo, xm), min(xo + L_DIS, xm + LO)
-    cl = min(CL_DIS, a1 - a0 - 4); cx0 = a0 + 2
-    ix0 = max(xm + 22.8, xi + 3)
-    KP = 24.55; KWC = [ix0 + 13.57 + KP*k for k in range(8)]
+    # v3: kafesler sabit boylu ve taşıdıkları iki kızağın yarı hızıyla yürür (kapalı IMG_6860, açık IMG_6913 ile tuttu)
+    cl = CL_DIS; cx0 = xo + 91.0 + (xm - XM0)/2
+    ix0 = xm + 152.8 + ((xi - xm) - (XI0 - XM0))/2      # tam açıkta orta kızak ön ucundan 16 mm (IMG_6913: ilk bilye 19.8)
+    KP = 24.55; KWC = [ix0 + 13.57 + KP*k for k in range(6)]
     for s in (-1, 1):
         parts.append(finish(sweep_x(f"Ray_KafesDis{s}", kafes_kesit(5.2, s*19.35, 1.95), cx0, cx0 + cl), M_SIYAH))
-        for b in balls(f"Ray_BilyeDis{s}_", [cx0 + 4 + 6.4*i for i in range(int((cl - 8)/6.4) + 1)], 5.2, s*19.35, 3.9): parts.append(finish(b, M_CELIK))
+        for b in balls(f"Ray_BilyeDis{s}_", [cx0 + v_ for v_ in (10.4, 30.5, 74.5, 118.0, 137.9)], 5.2, s*19.35, 3.9): parts.append(finish(b, M_CELIK))
         bx = [c + d for c in KWC for d in (-KP/4, KP/4)]
         if s < 0:
             kc = sac([(6.9, -15.0), (3.62, -15.0), (3.62, 15.0), (6.9, 15.0)], 0.3, mirror=False, radii=[0.7, 0.7])
@@ -244,7 +271,7 @@ def build(pull=0.0, xm=None):
     # bekler (IMG_6951); kapanırken uç kızaktaki mavi tırnak pimi yakalar ve yeşil, yaylar + damperle birlikte arkaya gider.
     x_pim0 = RB(U_PIM)
     xt_kanca = FI(FI_TIR_ARKA) - T_CEP          # tırnağın kanca cebi
-    D = min(max(0.0, xt_kanca - x_pim0), 56.0)   # kapalıda ~56 mm geri gider (fotoğrafta kılavuzun açık boyu 53 mm; 3 mm fark ölçü payı, NOTLAR)
+    D = max(0.0, xt_kanca - x_pim0)   # kapalıda ~56 mm geri gider (fotoğrafta kılavuzun açık boyu 53 mm; 3 mm fark ölçü payı, NOTLAR)
     z_pim = Z_PIM_KANCA if D > 0 else Z_PIM_KURULU
     YW = T_DIS
 
@@ -260,73 +287,89 @@ def build(pull=0.0, xm=None):
     gov = unary_union([kol, kap, gec])
     # kapak pencereleri: altındaki dikey sac ovalleri görünür (IMG_6951 / 6954), çevresi mavi çerçeve
     # IMG_6954: kapak üstte kapalı değil, ince bir çerçeve: arka duvar (u 0-1.8), yan duvarlar, aradaki cepler açık (sac ovalleri görünür)
-    pen = unary_union([rr(1.8, 19.0, -19.2, -9.6, 2.2), rr(1.8, 19.0, 9.6, 19.2, 2.2)])   # cep boyu yay kancası bloğuna kadar (u 19)
+    pen = unary_union([rr(1.8, 17.6, -19.2, -9.6, 2.2), rr(1.8, 17.6, 9.6, 19.2, 2.2)])   # cep boyu yay kancası bloğuna kadar (u 19)
     gov = gov.difference(pen)
     gobj = ext_u("Ray_Fren_KapakGovde_MAVI", gov, YW, 8.8)
     kes = []
     for sz in (-1, 1):   # yay kancası kare delikleri (IMG_6951: u 20.3, z ±16.8; IMG_6954)
         kes.append(prism_y(f"kk{sz}", affine_transform(sb(19.0, sz*16.8 - 1.5, 21.6, sz*16.8 + 1.5), [-1, 0, 0, 1, L_DIS + KAPAK_TASMA, 0]), 3.0, 10))
-    kes += [box("gsl", RB(84.6)*MM, RB(1.9)*MM, 3.5*MM, 10*MM, -0.75*MM, 4.85*MM),                 # damper kanalı (üstü açık)
+    kes += [box("gsl", RB(U_GOV_ON - 1.6)*MM, RB(1.9)*MM, 3.5*MM, 10*MM, -0.75*MM, 4.85*MM),                 # damper kanalı (üstü açık)
             box("gst", RB(U_GOV_ON + 1)*MM, RB(26.0)*MM, 6.2*MM, 10*MM, -12*MM, -6.4*MM),           # kanal yanlarında alçak basamak
             box("gst2", RB(U_GOV_ON + 1)*MM, RB(26.0)*MM, 6.2*MM, 10*MM, 6.4*MM, 12*MM),
             box("gcen", RB(87.0)*MM, RB(85.6)*MM, 6.4*MM, 10*MM, 1.4*MM, 2.7*MM)]
+    # v3: uç kızağın dudakları (z ±10.9-12.1) kapalıda buraya girer: gövde ile yan bloklar arasında alçak oluk (IMG_6951 / 6954)
+    OLUK = [("olk%d" % sz, RB(36.0), RB(4.6), 3.4, 11.0, min(sz*10.3, sz*12.8), max(sz*10.3, sz*12.8)) for sz in (-1, 1)]
+    OLUK += [("dud%d" % sz, RB(26.0), RB(3.0), 6.7, 11.0, min(sz*19.5, sz*23.0), max(sz*19.5, sz*23.0)) for sz in (-1, 1)]   # dış kızağın kıvrık dudağına pay
+    kes += [box(n_, a_*MM, b_*MM, c_*MM, d_*MM, e_*MM, f_*MM) for n_, a_, b_, c_, d_, e_, f_ in OLUK]
     diff(gobj, kes); parts.append(finish(gobj, M_MAVI, 60))
     ust = kap.difference(unary_union([pen, sb(1.9, -0.75, 30.0, 4.85)]))   # kapak üstü raydan biraz yüksek (dudak hizası)
-    parts.append(finish(ext_u("Ray_Fren_KapakUst_MAVI", ust, 8.8, 9.6), M_MAVI, 60))
+    ust = ust.difference(unary_union([sb(19.0, sz*16.8 - 1.5, 21.6, sz*16.8 + 1.5) for sz in (-1, 1)]))   # v3: yay kancası kare delikleri üst plakada da açık (v2'de kapanmıştı)
+    ko_ = ext_u("Ray_Fren_KapakUst_MAVI", ust, 8.8, 9.6)
+    diff(ko_, [box(n_, a_*MM, b_*MM, c_*MM, d_*MM, e_*MM, f_*MM) for n_, a_, b_, c_, d_, e_, f_ in OLUK]); parts.append(finish(ko_, M_MAVI, 60))
     # kapak ön çerçevesinde dudak altına giren alçak kulaklar (IMG_6954 köşeler)
     for sz in (-1, 1):
-        parts.append(finish(ext_u(f"Ray_Fren_KapakKulak{sz}_MAVI", sb(0.0, min(sz*20.6, sz*22.0), 3.0, max(sz*20.6, sz*22.0)), YW, 7.0), M_MAVI, 60))
-    # kapak alt tırnakları: sacın arka çentiklerinden (z ±7.5, ±15.5) geçer (IMG_6954 / 6956)
+        parts.append(finish(ext_u(f"Ray_Fren_KapakKulak{sz}_MAVI", sb(0.0, min(sz*20.6, sz*22.4), 2.6, max(sz*20.6, sz*22.4)), YW, 9.6), M_MAVI, 60))
+    # kapak alt tırnakları: sacın arka çentiklerinden (z ±7.5, ±15.5) geçer (v2 hali; Seyrani dış kızak arka ucunu eski haliyle istedi, 22 Ara 2026)
     for zc in (-15.5, -7.5, 7.5, 15.5):
         parts.append(finish(box(f"Ray_Fren_KapakTirnak{zc}", R(3.0)*MM, R(-3.0)*MM, 0.0, T_DIS*MM, (zc - 1.9)*MM, (zc + 1.9)*MM), M_MAVI))
     # sacın kare pencerelerinden dolap tarafına çıkan kapak tırnakları (IMG_6956: mavi kareler)
     for sz in (-1, 1):
         parts.append(finish(plate_y(f"Ray_Fren_KapakTipa{sz}", sb2(R(19.7), sz*11.0 - 3.45, R(15.3), sz*11.0 + 3.45).buffer(-0.5, 8).buffer(0.5, 8), 0.15, T_DIS), M_MAVI))
     # ----- KILAVUZ (gövdeyle tek parça, sabit): ortada boyuna pencere + içinde arkadan bağlı esnek dil (IMG_6951), ucu kare halka
-    dl = rr(U_GOV_ON - 1.0, 171.0, -7.2, 7.2, 0.8)
+    dl = sb(U_GOV_ON - 1.0, -7.2, 170.0, 7.2).difference(rr(168.4, 175.1, -3.35, 3.35, 0.5))
     dl = dl.difference(rr(102.5, 119.5, -4.4, -0.9, 0.3))
     dl = unary_union([dl, Polygon([(119.2, -2.4), (108.6, -2.4), (106.4, -1.5), (119.2, -1.5)])])   # esnek dil: ucu pahlı
     parts.append(finish(ext_u("Ray_Fren_Kilavuz_MAVI", dl, YW, 4.2), M_MAVI, 60))
-    hal = rr(167.5, 175.6, -4.6, 4.6, 1.6).difference(rr(169.4, 174.2, -2.9, 2.9, 0.6))   # alçak, yassı halka (IMG_6952)
-    parts.append(finish(ext_u("Ray_Fren_KilavuzHalka_MAVI", hal, YW, 3.4), M_MAVI, 60))
-    parts.append(finish(ext_u("Ray_Fren_KilavuzUcu_CELIK", rr(169.8, 175.0, -2.7, 2.7, 0.4), YW + 0.6, 2.6), M_CELIK, 60))   # çelik durdurma dili
+    # v3: kılavuz ucu tam genişlikten pahla daralır (IMG_6951 / 6952 / 6953), penceresinde çelik durdurma dili
+    hal_pen = rr(168.4, 175.1, -3.35, 3.35, 0.5)
+    ucd = Polygon([(170.0, -7.2), (171.0, -7.2), (176.4, -4.9), (176.4, 4.9), (171.0, 7.2), (170.0, 7.2)]).difference(hal_pen)
+    ucu = Polygon([(170.0, -7.2), (170.6, -7.2), (175.7, -4.3), (175.7, 4.3), (170.6, 7.2), (170.0, 7.2)]).difference(hal_pen)
+    parts.append(finish(ext_u("Ray_Fren_KilavuzUc_MAVI", ucd, YW, 2.9), M_MAVI, 60))
+    parts.append(finish(ext_u("Ray_Fren_KilavuzUcUst_MAVI", ucu, 2.9, 4.2), M_MAVI, 60))
+    parts.append(finish(ext_u("Ray_Fren_KilavuzUcu_CELIK", rr(171.6, 174.9, -2.9, 2.9, 0.4), YW + 0.6, 2.8), M_CELIK, 60))
 
     # ----- YEŞİL TAŞIYICI (hareketli, du = −D) — IMG_6953 üstten (18.6 px/mm), IMG_6952 önden, IMG_6951 konum
     # u 141.5 (arka) .. 167.5 (ön gövde), öndeki pençeler 171.5'e kadar. Kılavuzun üstünden geçen orta plaka + iki yan yay tüpü.
     du = -D
     G0, G1 = 141.5, 167.5
-    pence = unary_union([Polygon([(G1, s_*2.4), (G1 + 3.2, s_*2.4), (G1 + 4.0, s_*1.6), (G1 + 4.6, s_*2.8), (G1 + 3.8, s_*6.6), (G1, s_*7.2)]) for s_ in (-1, 1)])
-    plaka = unary_union([sb(G0, -11.2, G1, 11.2), pence])
-    penc = unary_union([rr(G0 + 3.8, G0 + 8.9, z0, z1, 0.6) for z0, z1 in ((-8.2, -5.6), (5.6, 8.2))] +      # arka küçük pencereler
-                       [rr(G0 + 14.8, G0 + 23.9, z0, z1, 0.6) for z0, z1 in ((-8.2, -5.6), (5.6, 8.2))] +   # ön uzun pencereler
-                       [LineString([(U_PIM, -3.4), (U_PIM, 3.4)]).buffer(1.6, 24)])                             # pimin kaydığı enine oval (pim ±3 mm kayar)
-    po = ext_u("Ray_Fren_TasiyiciPlaka_YESIL", plaka.difference(penc), 4.4, 6.8, du)
-    parts.append(finish(po, M_YESIL, 60))
-    # plakanın kılavuz yanlarından inen ayakları (kılavuzu iki yandan sarar)
-    for sz in (-1, 1):
-        parts.append(finish(ext_u(f"Ray_Fren_TasiyiciBacak{sz}_YESIL", sb(G0 + 1.0, min(sz*7.6, sz*11.2), G1 - 1.0, max(sz*7.6, sz*11.2)), YW, 4.4, du), M_YESIL, 60))
-    for sz in (-1, 1):   # yan yay tüpleri: yuvarlak sırtlı, yay arkadan içine girer; ön uçta küçük kare delik (IMG_6953)
-        zc = sz*16.8
-        yb = ext_u(f"Ray_Fren_YayTupu{sz}_YESIL", sb(G0, min(sz*11.2, sz*20.7), G1 - 1.5, max(sz*11.2, sz*20.7)), YW, 5.0, du)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=3.6*MM, depth=(G1 - 1.5 - G0)*MM, location=(RB((G0 + G1 - 1.5)/2 + du)*MM, 5.0*MM, zc*MM), rotation=(0, math.pi/2, 0))
-        diff(yb, [bpy.context.object], union=True)
-        diff(yb, [box(f"yk{sz}", RB(G0 + 15.0 + du)*MM, RB(G0 - 1.0 + du)*MM, (YW - 0.5)*MM, 5.2*MM, (zc - 2.1)*MM, (zc + 2.1)*MM),   # yayın girdiği boşluk
-                  box(f"yd{sz}", RB(G1 - 2.0 + du)*MM, RB(G1 - 5.0 + du)*MM, 6.0*MM, 12*MM, (zc - 0.8)*MM, (zc + 0.8)*MM)])       # yay ucu kare deliği
-        parts.append(finish(yb, M_YESIL, 50))
-        ay = Polygon([(G1 - 1.5, sz*11.4), (G1 + 2.0, sz*11.8), (G1 + 3.2, sz*13.2), (G1 + 2.2, sz*14.0), (G1 + 0.8, sz*13.2), (G1 + 0.8, sz*15.6), (G1 - 1.5, sz*15.6)])
-        parts.append(finish(ext_u(f"Ray_Fren_TasiyiciAyak{sz}_YESIL", ay, YW, YW + 2.4, du), M_YESIL, 60))   # ön köşe ayakları (IMG_6952)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=1.05*MM, depth=5.6*MM, location=(RB(U_PIM + du)*MM, 7.6*MM, z_pim*MM), rotation=(math.pi/2, 0, 0))
+    # v3: tek parça katlı kesit (IMG_6952 önden): ortada yüksek köprü, iki yanda ALÇAK OLUK (uç kızak dudakları buradan geçer), kenarlarda dik yay blokları
+    yar = [(0, 6.8), (7.4, 6.8), (8.0, 6.5), (8.4, 6.0), (9.3, 3.7), (9.7, 3.5), (12.75, 3.5)]
+    yar += [(12.75 + 2.6*(1 - math.cos(a)), 6.4 + 2.6*math.sin(a)) for a in [i*math.pi/24 for i in range(0, 13)]]
+    yar += [(19.1, 9.0), (19.5, 8.6), (19.5, 2.2), (18.5, 1.25), (7.5, 1.25), (7.5, 4.4), (0, 4.4)]
+    kesit = Polygon([(y, z) for z, y in yar]).union(Polygon([(y, -z) for z, y in yar])).buffer(0.001)
+    tas = sweep_x("Ray_Fren_Tasiyici_YESIL", kesit, RB(G1 + du), RB(G0 + du))
+    T2 = lambda shp: affine_transform(shp, [-1, 0, 0, 1, RB(du), 0])
+    kt = [prism_y(f"tp{k}", T2(rr(G0 + a, G0 + b, min(s_*5.5, s_*8.2), max(s_*5.5, s_*8.2), 0.6)), 3.0, 8.0)
+          for k, (a, b, s_) in enumerate([(3.6, 8.6, -1), (3.6, 8.6, 1), (14.4, 23.6, -1), (14.4, 23.6, 1)])]
+    kt.append(prism_y("tpim", T2(LineString([(U_PIM, -2.7), (U_PIM, 2.7)]).buffer(1.6, 24)), 3.0, 8.0))      # pimin kaydığı oval 3.2 x 8.6
+    for s_ in (-1, 1):
+        kt.append(box(f"yd{s_}", RB(G1 - 2.0 + du)*MM, RB(G1 - 3.6 + du)*MM, 6.0*MM, 12*MM, (s_*17.3 - 1.4)*MM, (s_*17.3 + 1.4)*MM))   # yay ucu kare deliği
+        bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=2.55*MM, depth=16*MM, location=(RB(G0 + 7.0 + du)*MM, 4.4*MM, s_*16.4*MM), rotation=(0, math.pi/2, 0))
+        kt.append(bpy.context.object)                                                                          # yayın girdiği boşluk
+    diff(tas, kt); parts.append(finish(tas, M_YESIL, 40))
+    # öndeki iki kanca (köprünün ucunda) ve oluk uçlarındaki dışa dönük ayaklar (IMG_6951 / 6952 / 6953)
+    dis_e = scale(Point(G1, 0).buffer(1.0, 48), 4.8, 7.3); ic_e = scale(Point(G1 + 2.2, 0).buffer(1.0, 48), 1.35, 3.5)
+    kan = dis_e.difference(unary_union([ic_e, sb(G1 + 2.2, -1.5, G1 + 9, 1.5)])).intersection(sb(G1 - 0.05, -9, G1 + 9, 9))
+    parts.append(finish(ext_u("Ray_Fren_TasiyiciKanca_YESIL", kan, 4.4, 6.8, du), M_YESIL, 60))
+    for s_ in (-1, 1):
+        ay = unary_union([Polygon([(G1 - 0.05, s_*9.6), (G1 - 0.05, s_*12.6), (G1 + 1.8, s_*12.9), (G1 + 1.8, s_*10.8)]),
+                          Polygon([(G1 + 1.6, s_*10.9), (G1 + 1.6, s_*16.6), (G1 + 2.4, s_*17.4), (G1 + 4.0, s_*17.0), (G1 + 3.8, s_*11.6)])]).buffer(0.01)
+        parts.append(finish(ext_u(f"Ray_Fren_TasiyiciAyak{s_}_YESIL", ay, YW + 0.05, 3.5, du), M_YESIL, 60))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=1.45*MM, depth=5.6*MM, location=(RB(U_PIM + du)*MM, 7.6*MM, z_pim*MM), rotation=(math.pi/2, 0, 0))
     o = bpy.context.object; o.name = "Ray_Fren_TasiyiciPim_CELIK"; parts.append(finish(o, M_CELIK))   # pim plakadan ~3.6 mm çıkar (IMG_6952)
     # ----- gri damper (sabit, gövdenin üstü açık kanalında) + çelik piston mili (yeşile bağlı)
     bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=2.55*MM, depth=81*MM, location=(RB(43.5)*MM, 5.6*MM, 2.05*MM), rotation=(0, math.pi/2, 0))
     o = bpy.context.object; o.name = "Ray_Fren_DamperSilindir_GRI"; parts.append(finish(o, M_GRI))
     u_g = G0 + 1.5 + du
-    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.75*MM, depth=(u_g - 70)*MM, location=(RB((u_g + 70)/2)*MM, 5.6*MM, 2.3*MM), rotation=(0, math.pi/2, 0))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=1.05*MM, depth=(u_g - 70)*MM, location=(RB((u_g + 70)/2)*MM, 5.6*MM, 2.3*MM), rotation=(0, math.pi/2, 0))
     o = bpy.context.object; o.name = "Ray_Fren_PistonMili_CELIK"; parts.append(finish(o, M_CELIK))
     # ----- iki çekme yayı: kapaktaki kare kancadan (u 20.3) yeşil tüpün içine (IMG_6951)
-    for z in (-16.8, 16.8):
-        sp = spring(f"Ray_Fren_Yay{'Sol' if z < 0 else 'Sag'}_CELIK", RB(20.3), RB(G0 + 13.0 + du), z, YW + 1.85, r=1.6, wire=0.35, pitch=0.95)
-        sp.data.materials.append(M_CELIK); parts.append(sp)
+    # v3: yay dış çapı 4.8, tel 0.4; kapak tarafında ince sıkı sarımlı kuyruk (u 21.5-31.5, Ø2.7). Sarım sayısı sabit: açıkta aralık 1.9, kapalıda ~1.0
+    YB = G0 + 13.0; NS = (YB - 31.5)/1.9
+    for z in (-16.4, 16.4):
+        for ad, ua, ub, r_, pt in (("Yay", 31.5, YB + du, 2.2, (YB + du - 31.5)/NS), ("YayKuyruk", 20.5, 31.5, 1.15, 0.6)):
+            sp = spring(f"Ray_Fren_{ad}{'Sol' if z < 0 else 'Sag'}_CELIK", RB(ua), RB(ub), z, 4.4, r=r_, wire=0.4, pitch=pt)
+            sp.data.materials.append(M_CELIK); parts.append(sp)
     return parts
 
 

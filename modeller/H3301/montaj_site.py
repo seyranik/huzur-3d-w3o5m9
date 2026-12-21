@@ -1,5 +1,5 @@
 # Site montajı: mevcut H3301.glb (sepet + parça 1-7 + dolap kapağı) korunur, eski raylar silinir,
-# yerine frenli ray v2 (parca8_ray_frenli.py) iki kat (Alt/Ust) olarak konur. Kızak hareketleri her karede
+# yerine frenli ray v3 (parca8_ray_frenli.py) iki kat (Alt/Ust) olarak konur. Kızak hareketleri her karede
 # build(pull) ile ölçülen konumlardan (probe json) alınır.
 import bpy, os, sys, json, glob, importlib.util
 from mathutils import Vector, Matrix
