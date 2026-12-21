@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, "/usr/local/lib/python3.13/site-packages")
 from shapely.geometry import LineString, Point, Polygon, MultiPolygon
 from shapely.ops import unary_union
-from plaka import box, cyl, lathe, diff, MM
+from plaka import box, cyl, lathe, diff, MM, DUZ
 
 L_TOP = 95.0          # klips dış → klips dış (kumpas)
 B_KOP = 56.5          # köprü bacakları dıştan dışa (kumpas)
@@ -18,9 +18,9 @@ B_SR = 9.0            # şerit eni (kumpas)
 H_SR = 9.0            # şerit yüksekliği Z (yan foto ~8.5-9)
 T_ET = 3.0            # gövde/ağ et kalınlığı (kumpas)
 T_KB = 3.0            # + kesitin dik kaburgası (et 3 mm)
-H_KOP = 19.0          # köprü yüksekliği (kol ekseni → köprü üst şerit ekseni) (foto)
+H_KOP = 23.5 if "D1" in DUZ else 19.0          # köprü yüksekliği (kol ekseni → köprü üst şerit ekseni) (foto)
 R_BUK = 6.0           # şerit dönüş yarıçapı (eksen)
-R_TAB = 8.0; TAB_TAS = 2.5   # köprü ortasındaki yarım ay çıkıntı
+R_TAB, TAB_TAS = (12.9, 2.5) if "D2" in DUZ else (8.0, 2.5)   # köprü ortasındaki yarım ay çıkıntı
 ZC = H_SR/2
 
 
@@ -105,7 +105,9 @@ def sweep(name, path):
 
 
 def build(mat=None):
-    xk = L_TOP/2 - D_KL/2; xb = B_KOP/2 - B_SR/2
+    xk = L_TOP/2 - D_KL/2
+    if "D3" in DUZ: xk = L_TOP/2 - 3.8      # 95 mm klips UÇLARINDAN ölçülür (IMG_6847)
+    xb = B_KOP/2 - B_SR/2
     path = fillet2d([(-xk - 0.4, 0), (-xb, 0), (-xb, H_KOP), (xb, H_KOP), (xb, 0), (xk + 0.4, 0)], R_BUK, 18)
     p = sweep("Parca7_Kopru", path)
     # yarım ay çıkıntı (plaka düzleminde, plaka kalınlığında)
@@ -116,6 +118,11 @@ def build(mat=None):
         k = cyl(f"kl{s}", D_KL/2*MM, (ZC - H_KL/2)*MM, (ZC + H_KL/2)*MM, s*xk*MM, 0, 64)
         x0, x1 = sorted((s*(xk + 1.0), s*(xk + D_KL)))
         diff(k, [extrude(f"ag{s}", Polygon([(x0, -A_KL/2), (x1, -A_KL/2), (x1, A_KL/2), (x0, A_KL/2)]), ZC - H_KL, ZC + H_KL)])
+        if "D3" in DUZ:   # ağız uçları yuvarlak C kesit
+            bpy.data.objects.remove(k, do_unlink=True)
+            hal = Point(s*xk, 0).buffer(D_KL/2, 64).difference(Point(s*xk, 0).buffer(D_KL_IC/2 - 0.12, 64)).difference(Polygon([(x0, -A_KL/2), (x1, -A_KL/2), (x1, A_KL/2), (x0, A_KL/2)]))
+            hal = hal.buffer(-0.7, 24).buffer(0.7, 24).union(Point(s*(xk - 1.5), 0).buffer(3.3, 48).intersection(hal))
+            k = extrude(f"kl{s}", hal, ZC - H_KL/2, ZC + H_KL/2)
         parts.append(k)
     diff(p, parts, union=True)
     diff(p, [cyl(f"kj{s}", D_KL_IC/2*MM, (ZC - H_KL)*MM, (ZC + H_KL)*MM, s*xk*MM, 0, 72) for s in (-1, 1)])

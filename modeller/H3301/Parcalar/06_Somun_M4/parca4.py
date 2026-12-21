@@ -3,7 +3,7 @@
 import bpy, bmesh, math, os, sys
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from plaka import box, cyl, lathe, diff, MM
+from plaka import box, cyl, lathe, diff, MM, DUZ
 from vida import helix_ridge, _apply
 
 L, W, TS = 45.0*MM, 18.8*MM, 1.5*MM       # kumpas
@@ -14,6 +14,8 @@ R_KOSE = 1.4*MM                           # uç köşe yuvarlatması
 # profil: (u mm merkezden, z mm plastiğe doğru, büküm yarıçapı mm) — yandan fotoğraftan ölçüldü (36.4 px/mm)
 # orta düz → dik rampa → yuvarlak tepe (plastiğe değer) → uzun hafif iniş → uçta ~40° yukarı dil
 PROF = [(0.0, 0.0, 0), (9.3, 0.0, 1.5), (12.0, 1.0, 3.5), (18.9, 0.0, 1.2), (21.9, 2.3, 0)]
+if "S1" in DUZ:   # IMG_6843: uç dilleri daha uçta ve daha dik, bükümler keskin
+    PROF = [(0.0, 0.0, 0), (9.5, 0.0, 1.5), (12.1, 1.0, 1.75), (19.7, -0.05, 0.6), (21.9, 2.35, 0)]
 ZMAX = 4.0*MM
 
 
@@ -41,7 +43,10 @@ def fillet(pts, rs, n=10):
 U_UC = 0.0
 def yh(x):
     y = W/2
-    if abs(x) < X_BEL: y -= BEL*math.cos(math.pi*x/(2*X_BEL))**2
+    if "S2" in DUZ:   # bel: köşeli başlayan daire yayı, kiriş 11, derinlik 0.9 (IMG_6838/6839)
+        c, h = 5.5*MM, 0.9*MM; R = (c*c + h*h)/(2*h)
+        if abs(x) < c: y -= math.sqrt(R*R - x*x) - (R - h)
+    elif abs(x) < X_BEL: y -= BEL*math.cos(math.pi*x/(2*X_BEL))**2
     d = abs(x) - (U_UC - R_KOSE)
     if d > 0: y -= R_KOSE - math.sqrt(max(0.0, R_KOSE**2 - min(d, R_KOSE)**2))
     return y
@@ -90,7 +95,12 @@ def build(mat=None):
 def vida_m4x12(mat=None, name="Parca5_Vida_M4x12"):
     """Yıldız mantar başlı M4x12. Başın altı z=0, gövde −Z (12 mm), baş +Z."""
     Lv, dk, k = 12.0*MM, 8.2*MM, 2.4*MM
-    head = lathe(name, [(0, 0), (dk/2, 0), (dk/2, 0.45*MM), (3.6*MM, 1.4*MM), (2.6*MM, 2.1*MM), (1.2*MM, k), (0, k)], 64)
+    prof = [(0, 0), (dk/2, 0), (dk/2, 0.45*MM), (3.6*MM, 1.4*MM), (2.6*MM, 2.1*MM), (1.2*MM, k), (0, k)]
+    if "V1" in DUZ:   # IMG_6838: kenarı yuvarlak ince etek, üstü basık kubbe
+        dk = 8.7*MM; e = 0.5*MM; k = 2.2*MM; r0 = dk/2 - 0.35*MM; Rk = (r0**2 + (k-2*e)**2)/(2*(k-2*e))
+        prof = [(0, 0), (dk/2 - e, 0)] + [(dk/2 - e + e*math.sin(math.pi*j/8), e - e*math.cos(math.pi*j/8)) for j in range(1, 8)]
+        prof += [(r0*math.cos(math.pi/2*j/14), k - Rk + math.sqrt(Rk**2 - (r0*math.cos(math.pi/2*j/14))**2)) for j in range(0, 14)] + [(0, k)]
+    head = lathe(name, prof, 64)
     cuts = [box("y1", -2.2*MM, 2.2*MM, -0.45*MM, 0.45*MM, 0.8*MM, 3*MM), box("y2", -0.45*MM, 0.45*MM, -2.2*MM, 2.2*MM, 0.8*MM, 3*MM),
             lathe("yk", [(0, 0.6*MM), (1.6*MM, k + 0.2*MM), (0, k + 0.2*MM)], 32)]
     diff(head, cuts)
@@ -118,13 +128,18 @@ def somun_m4(mat=None, name="Parca6_Somun_M4"):
     bo = hx.modifiers.new("in", "BOOLEAN"); bo.operation = "INTERSECT"; bo.object = ch; bo.solver = "EXACT"; _apply(hx)
     bpy.data.objects.remove(ch, do_unlink=True)
     fl = lathe(name + "_f", [(0, 0), (DF/2, 0), (DF/2, 0.35*MM), (AF/2*0.95, TF + 0.2*MM), (0, TF + 0.2*MM)], 64)
+    if "N1" in DUZ:   # IMG_6838: flanşın üstü pürüzsüz koni
+        bpy.data.objects.remove(fl, do_unlink=True)
+        fl = lathe(name + "_f", [(0, 0), (DF/2 - 0.1*MM, 0), (DF/2, 0.1*MM), (DF/2, 0.45*MM), (DF/2 - 0.12*MM, 0.62*MM), (AF/2*1.1, TF + 0.25*MM), (0, TF + 0.25*MM)], 64)
     diff(hx, [fl], union=True)
     # flanş üstünde radyal tırtıllar
     tr = []
     for i in range(36):
         a = 2*math.pi*i/36; b = box(f"t{i}", AF/2*1.02, DF/2 + 0.5*MM, -0.18*MM, 0.18*MM, 0.25*MM, TF + 0.5*MM)
         b.rotation_euler = (0, 0, a); tr.append(b)
-    diff(hx, tr)
+    if "N1" in DUZ:
+        for t in tr: bpy.data.objects.remove(t, do_unlink=True)
+    else: diff(hx, tr)
     diff(hx, [cyl("del", 1.98*MM, -1*MM, H + 1*MM, 0, 0, 48), lathe("hv", [(0, -0.1*MM), (2.5*MM, -0.1*MM), (1.9*MM, 0.5*MM), (0, 0.5*MM)], 48),
               lathe("hv2", [(0, H + 0.1*MM), (2.5*MM, H + 0.1*MM), (1.9*MM, H - 0.5*MM), (0, H - 0.5*MM)], 48)])
     thr = helix_ridge(name + "_d", 1.98*MM, 1.65*MM, 0.4*MM, H - 0.5*MM, 0.7*MM)

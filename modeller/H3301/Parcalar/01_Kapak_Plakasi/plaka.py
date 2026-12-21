@@ -4,7 +4,9 @@ import bpy, bmesh, math, os, sys
 from mathutils import Vector
 
 MM = 0.001
-L, W = 100 * MM, 37 * MM         # boy, en (kumpasla ölçüldü)
+import os as _os
+DUZ = set(_os.environ.get("DUZ", "P1,P2,P3,B1,B2,B3,B4,B5,S1,S2,V1,N1,D1,D2,D3").split(","))   # uygulanacak düzeltmeler (onaya göre)
+L, W = (96 * MM, 36 * MM) if "P1" in DUZ else (100 * MM, 37 * MM)   # boy, en (P1: IMG_6805/6818 kumpas çizgilerinden, ±1 mm)
 R_K = 6.0 * MM                   # köşe radüsü (üstten)
 T = 1.0 * MM                     # sac kalınlığı (kumpasla ölçüldü)
 H = 5.0 * MM                     # flanş yüksekliği (kumpasla ölçüldü)
@@ -82,6 +84,23 @@ def stadium(name, w, l, z0, z1, x, y):
     o = prism(name, w, l, w/2 - 1e-5, z0, z1, 12); o.location = (x, y, 0); return o
 
 
+def oval_koni(name, prof, dl, seg=16):
+    """Kesiti değişen oval: prof = [(en mm, z m)], boy = en + dl (düz kısım dl)."""
+    bm = bmesh.new(); R = []
+    for w, z in prof:
+        w *= MM; R.append(rrect(bm, w, w + dl, w/2 - 1e-6, z, seg))
+    n = len(R[0]); bm.faces.new(list(reversed(R[0]))); bm.faces.new(R[-1])
+    for a, b in zip(R, R[1:]):
+        for i in range(n): bm.faces.new((a[i], a[(i+1) % n], b[(i+1) % n], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob); return ob
+
+
+# köprü (lance) ölçüleri: yarım en, yarım boy, yükseklik
+HW, HL, HP = (2.95*MM, 3.4*MM, 2.2*MM) if "P2" in DUZ else (2.15*MM, 2.6*MM, 1.6*MM)
+
+
 def build(col=None, mat=None):
     # 1) tava: dış katı − iç boşluk
     dis = prism("Plaka", W, L, R_K, 0, H, 12)
@@ -104,6 +123,9 @@ def build(col=None, mat=None):
         diff(p, [b], union=True)
     # 4) oval delik (ayar) kabartmaları – tava tarafı
     for i, s in enumerate((1, -1)):
+        if "P3" in DUZ:   # konik çukurun arkadaki kabartması (IMG_6818: dıştan 8.9 x 14.7, ağızda 5.9 x 11.7)
+            b = oval_koni(f"ob{i}", [(8.9, T - 0.2*MM), (8.5, T + 0.05*MM), (6.0, T + 1.3*MM)], 5.8*MM)
+            b.location = (-CX, s*Y_YAN, 0); diff(p, [b], union=True); continue
         b = stadium(f"ob{i}", 7.0*MM, 13.0*MM, T - 0.2*MM, T + 0.9*MM, -CX, s*Y_YAN); diff(p, [b], union=True)
     # 5) delikler
     cut = []
@@ -116,18 +138,24 @@ def build(col=None, mat=None):
     cut.append(cyl("od", 2.5*MM, -1*MM, H, 0, 0))                    # orta düz delik Ø5
     for i, s in enumerate((1, -1)):
         cut.append(stadium(f"os{i}", 4.2*MM, 10.0*MM, -1*MM, H, -CX, s*Y_YAN))
+        if "P3" in DUZ:   # ön yüzde ağzı yumuşak, konik oval çukur
+            c = oval_koni(f"oc{i}", [(10.4, -0.5*MM), (9.0, 0.0), (8.1, 0.12*MM), (7.4, 0.35*MM), (4.6, 1.35*MM), (4.2, 1.6*MM)], 5.8*MM)
+            c.location = (-CX, s*Y_YAN, 0); cut.append(c); continue
         c = stadium(f"oc{i}", 7.0*MM, 13.0*MM, -1*MM, 0.6*MM, -CX, s*Y_YAN); cut.append(c)   # ön yüzde oval çanak
     # 6) köprü (bridge) delikleri: dikdörtgen yarık
     for i, (sx, sy) in enumerate(((1, 1), (-1, 1), (1, -1), (-1, -1))):
-        cut.append(box(f"ky{i}", sx*CX - 2.05*MM, sx*CX + 2.05*MM, sy*Y_KOP - 2.4*MM, sy*Y_KOP + 2.4*MM, -1*MM, H))
+        cut.append(box(f"ky{i}", sx*CX - HW + 0.1*MM - (0.2*MM if "P2" in DUZ else 0), sx*CX + HW - 0.1*MM + (0.2*MM if "P2" in DUZ else 0), sy*Y_KOP - HL + 0.2*MM, sy*Y_KOP + HL - 0.2*MM, -1*MM, H))
     diff(p, cut)
     # 7) köprüler: iki uçtan bağlı, ön yüzden dışarı bombeli sac şerit (lance bridge)
     for i, (sx, sy) in enumerate(((1, 1), (-1, 1), (1, -1), (-1, -1))):
-        bm = bmesh.new(); n = 16; hw, hl, hp = 2.15*MM, 2.6*MM, 1.6*MM
+        bm = bmesh.new(); n = 28; hw, hl, hp = HW, HL, HP
         top, bot = [], []
         for j in range(n + 1):
             u = -1 + 2*j/n; yy = u*hl
             e = 0.45; t = max(0.0, (1 - math.sqrt(u*u + e)) / (1 - math.sqrt(e)))
+            if "P2" in DUZ:   # çan profil (IMG_6808): eteği içbükey, tepesi yuvarlak
+                g = lambda q: 1/(1 + (abs(q)/0.42)**2.4)
+                t = (g(u) - g(1))/(1 - g(1))
             zc = -hp*t                                  # çatı/çadır profili, tepe yuvarlak (ön yüz −Z yönünde)
             top.append([bm.verts.new((sx*CX + xx, sy*Y_KOP + yy, zc + (T if abs(u) == 1 else T*0.999))) for xx in (-hw, hw)])
             bot.append([bm.verts.new((sx*CX + xx, sy*Y_KOP + yy, zc - 0.0)) for xx in (-hw, hw)])
