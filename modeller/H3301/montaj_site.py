@@ -8,6 +8,7 @@ spec = importlib.util.spec_from_file_location("p8f", os.environ.get("SCRIPT", os
 FR = 48; MM = 0.001
 D = {}
 for f in glob.glob(os.environ["PROBE"]): D.update(json.load(open(f)))
+# OLCEK=0: SRC zaten PMAX yoluna ölçekli (SRC=H3301_frensiz.glb), sepet hareketi yeniden ölçeklenmez
 PMAX = float(os.environ.get('PMAX', '440'))   # frensiz: uç kızak tam açıkta 449.6 (13 Ara foto, vida orta pencerede)
 pulls = [PMAX*f/FR for f in range(FR + 1)]
 for p in pulls: assert str(float(p)) in D, p
@@ -24,7 +25,7 @@ for o in sc.objects:
     ad = o.animation_data
     if ad and ad.action:
         for t in list(ad.nla_tracks): ad.nla_tracks.remove(t)
-        if PMAX != 440.0 and not o.name.startswith("Ray"):
+        if PMAX != 440.0 and os.environ.get("OLCEK", "1") == "1" and not o.name.startswith("Ray"):
             for fc in fcs(ad.action):
                 if fc.data_path == "location":
                     for k in fc.keyframe_points:

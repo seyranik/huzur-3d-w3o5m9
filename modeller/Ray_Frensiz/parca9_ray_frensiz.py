@@ -1,4 +1,5 @@
-# Parça 9 – Minnes 46SC x 450 FRENSİZ teleskopik ray (3 kızak + bilye kafesleri + arka gri tampon)
+# Parça 9 – Minnes 46SC x 450 FRENSİZ teleskopik ray, v5 TASLAK (22 Ara 2026 incelemesi; onay bekliyor, onaylı sürüm v4)
+# DUZ ortam değişkeni: virgülle hangi düzeltmelerin açık olacağı (boş = hepsi, "0" = hiçbiri = v4). Liste: NOTLAR_v5.md
 # Temel: ../Ray_Frenli/parca8_ray.py (onaylı kesitler, sac kalınlıkları, büküm yarıçapları, ön uç delikleri AYNEN içe aktarılır).
 # Frenliden farklar (13 fotoğraf, IMG_6892..6904): fren ünitesi yok; dış rayın arka yarısı (diller/delikler) farklı;
 # arka uçta web'den 90° kalkan dile geçirilmiş gri "8" tampon; iç kızak arka ucunda trapez çentik, ön ucunda bükük dil;
@@ -17,6 +18,14 @@ from shapely.geometry import LineString, Polygon, Point
 from shapely.ops import unary_union
 from shapely.affinity import scale
 
+DUZ = {int(k) for k in os.environ.get("DUZ", "1,2,3,4,5,6,7,8,9,10,11").split(",")}
+if 10 in DUZ:
+    import bmesh
+    _finish = finish
+    def finish(o, m, ang=35):   # aynı noktadaki çift köşeler kaynatılır (v4: plaka parçaların kenarları açıktı)
+        if o.type == "MESH":
+            bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bm.to_mesh(o.data); bm.free()
+        return _finish(o, m, ang)
 CL_DIS = 430.0   # dış kafes (siyah şerit) en fazla boyu: fotoğrafta boydan boya görünür (tahmin)
 XI0 = 0.0        # kapalıyken uç kızak ön ucu dış kızağın ön ucuyla aynı hizada, tam kapanır (kullanıcı)
 T2F = 13.5 + L_ORTA - 223.0          # orta kızak yolu: tam açıkta arka ucu 2. U'nun bittiği yerde (kullanıcı, IMG_6908)
@@ -24,6 +33,13 @@ T3F = 226.6   # uç kızak yolu: yarım açılır, tam açıkta arka ucu orta k�
 TRAVEL_F = T2F + T3F
 CL_ICF = 196.0   # uç kızak bilye kafesi boyu: 196 mm (IMG_6921 / 6925 kumpaslı, IMG_6938 ile teyit)
 XM0 = 13.5       # kapalıyken orta kızak arka ucu dış uçtan 10.5 mm içeride (IMG_6904 dudak uçları, tahmin)
+
+if 2 in DUZ:   # IMG_6920 (kapalı, uç kızak çıkık): arka uç 10.4 içeride, ön uç dış kızakla hizalı -> boy 435 (v4: 424). Tam açıkta arka uç F 238 (IMG_6913/6921/6923)
+    L_ORTA = 435.0; XM0 = 2.6
+    T2F = XM0 + L_ORTA - 238.0
+    T3F = 449.6 - T2F            # toplam yol 449.6: sitedeki onaylı tam açık konum (arka klips vidası orta pencerede)
+CL_DIS5 = 217.0                  # siyah dış kafes sabit boylu (IMG_6920 217.6, 6923 219, 6913 215)
+BIL_DIS5 = (11.0, 30.5, 57.0, 91.0, 125.5, 160.0, 186.5, 206.0)   # yanda 8 bilye (IMG_6913 / 6921)
 
 
 def build(pull=0.0, xm=None):
@@ -66,42 +82,70 @@ def build(pull=0.0, xm=None):
     xb_ = R(6.0)                             # çentik derinliği 7.6 (IMG_6919): dil çentiğin dibinden kalkar
     tab = sac([(R(7.65), T_DIS/2), (xb_, T_DIS/2), (xb_, 7.6)], T_DIS, mirror=False, radii=[1.0 + T_DIS/2])
     parts.append(finish(prism_z("Ray_DisKizak_TamponDili", tab, -7.0, 7.0), M_RAY))
-    # gri tampon: üstten "8" (z boyunca iki lob, 21 x 6.6 mm), ortasındaki yarıktan dil geçer
-    sekiz = unary_union([scale(Point(xb_ - 0.0, s*5.25).buffer(1.0, 48), 3.3, 5.3) for s in (-1, 1)]).buffer(0.6, 16).buffer(-0.6, 16)
-    sekiz = sekiz.difference(sb2(xb_ - 0.75, -7.2, xb_ + 0.75, 7.2))
-    parts.append(finish(plate_y("Ray_Tampon_GRI", sekiz, T_DIS + 0.05, 8.0), M_TAMPON))
+    if 6 in DUZ:   # tampon üstten ÜÇ loblu, 21.5 x 9.6, ortası delik (IMG_6904 yakın, 23.5 px/mm; IMG_6899 / 6900 / 6921)
+        xt = xb_ + 0.6
+        uc = unary_union([scale(Point(xt, z_).buffer(1.0, 64), 4.4, 4.15) for z_ in (-6.6, 6.6)] + [scale(Point(xt, 0).buffer(1.0, 64), 4.8, 3.7)]).buffer(-0.3, 16).buffer(0.3, 16)
+        uc = uc.difference(unary_union([sb2(xb_ - 0.75, -7.5, xb_ + 1.5, 7.5), Point(xt, 0).buffer(2.7, 48)]))
+        parts.append(finish(plate_y("Ray_Tampon_GRI", uc, T_DIS + 0.05, 8.0), M_TAMPON))
+    else:
+        # gri tampon: üstten "8" (z boyunca iki lob, 21 x 6.6 mm), ortasındaki yarıktan dil geçer
+        sekiz = unary_union([scale(Point(xb_ - 0.0, s*5.25).buffer(1.0, 48), 3.3, 5.3) for s in (-1, 1)]).buffer(0.6, 16).buffer(-0.6, 16)
+        sekiz = sekiz.difference(sb2(xb_ - 0.75, -7.2, xb_ + 0.75, 7.2))
+        parts.append(finish(plate_y("Ray_Tampon_GRI", sekiz, T_DIS + 0.05, 8.0), M_TAMPON))
 
     # ---------- ORTA KIZAK (kesit frenliyle aynı; delikler fotoğraftan, ön uçtan u)
     orta = sweep_x("Ray_OrtaKizak", sac(P_ORTA, T_ORTA, radii=R_ORTA), xm, xm + L_ORTA)
     # 13 Ara 2026, IMG_6919-6929 (kumpaslı): ön uçta DELİK oval (halı görünüyor), ortada ikinci pencere,
     # 223 mm civarında basık yuva + iki delik, arkada uzun pencere. Ölçek dış kızak boyuna göre (±1 mm).
     W_PEN = 10.5
-    oc = [capsule_y("o_pen_on", xm + 43.9, 0, 38.3, W_PEN, y0=0, y1=5),        # u 24.7-63 (IMG_6925 / 6929)
-          capsule_y("o_pen_orta", xm + 148.85, 0, 40.1, W_PEN, y0=0, y1=5),    # u 128.8-168.9 (IMG_6929)
-          capsule_y("o_pen_arka", xm + 403.0, 0, 35.7, W_PEN, y0=0, y1=5)]     # arka uçtan 3.1-38.8 (IMG_6921)
+    P_ON, P_ORT, P_UC, P_ARK = (43.9, 38.3), (148.85, 40.1), (218.2, 45.0), (L_ORTA - 21.0, 35.7)
+    if 3 in DUZ: P_ON, P_ORT, P_ARK = (43.4, 35.2), (145.3, 45.2), (L_ORTA - 24.1, 35.3)   # IMG_6920 + 6923
+    oc = [capsule_y("o_pen_on", xm + P_ON[0], 0, P_ON[1], W_PEN, y0=0, y1=5),        # u 24.7-63 (IMG_6925 / 6929)
+          capsule_y("o_pen_orta", xm + P_ORT[0], 0, P_ORT[1], W_PEN, y0=0, y1=5),    # u 128.8-168.9 (IMG_6929)
+          capsule_y("o_pen_arka", xm + P_ARK[0], 0, P_ARK[1], W_PEN, y0=0, y1=5)]     # arka uçtan 3.1-38.8 (IMG_6921)
     yuva_o = cap_shp(xm + 223.5, 0, 24.0, W_PEN)                                # basık yuva u 211.5-235.5 (IMG_6921)
-    oc.append(prism_y("o_yuva", yuva_o, 2.85, 5.0))
+    if 1 in DUZ: oc.append(capsule_y("o_pen_uc", xm + P_UC[0], 0, P_UC[1], W_PEN, y0=0, y1=5))   # üçüncü PENCERE (v4: basık yuva; delikler dış kızağınmış)
+    else: oc.append(prism_y("o_yuva", yuva_o, 2.85, 5.0))
     oc.append(prism_y("o_onpen", sb2(xm + 14.8, -5.5, xm + 22.0, 5.5).buffer(-0.8, 8).buffer(0.8, 8), 0, 5))   # ön uç penceresi: siyah kapağın dili oturur (IMG_6936)
-    oc += [capsule_y("o_r1", xm + 226.1, 0, 6.5, 6.5, y0=0, y1=5), capsule_y("o_r2", xm + 216.7, 0, 3.5, 3.5, y0=0, y1=5)]
-    oc += [prism_y(f"o_tk{s_}", sb2(xm + 341.6, s_*4.3 - 1.2, xm + 345.2, s_*4.3 + 1.2), 0, 5) for s_ in (-1, 1)]   # iki küçük dikdörtgen yarık (IMG_6921)
+    if 1 not in DUZ: oc += [capsule_y("o_r1", xm + 226.1, 0, 6.5, 6.5, y0=0, y1=5), capsule_y("o_r2", xm + 216.7, 0, 3.5, 3.5, y0=0, y1=5)]
+    if 3 in DUZ:   # iki küçük yarık u 349.4-355.4; dış kenarları sepete doğru kıvrık (IMG_6928 / 6923)
+        U0 = L_ORTA - 85.6
+        oc += [prism_y(f"o_tk{s_}", sb2(xm + U0, min(s_*3.1, s_*5.3), xm + U0 + 6.0, max(s_*3.1, s_*5.3)), 0, 5) for s_ in (-1, 1)]
+        for s_ in (-1, 1):
+            tk = sac([(3.0, s_*7.0), (3.3, s_*5.9), (4.9, s_*5.6)], 0.8, mirror=False, radii=[0.7])   # kıvrık dudak, yükseklik ~1.5 TAHMİN
+            parts.append(finish(sweep_x(f"Ray_OrtaKizak_YarikDudak{s_}", tk, xm + U0 - 0.2, xm + U0 + 6.2), M_RAY))
+    else:
+        oc += [prism_y(f"o_tk{s_}", sb2(xm + 341.6, s_*4.3 - 1.2, xm + 345.2, s_*4.3 + 1.2), 0, 5) for s_ in (-1, 1)]   # iki küçük dikdörtgen yarık (IMG_6921)
     diff(orta, oc); parts.append(finish(orta, M_RAY))
-    yuva_alt = yuva_o.difference(unary_union([Point(xm + 226.1, 0).buffer(3.25, 32), Point(xm + 216.7, 0).buffer(1.75, 32)]))
-    parts.append(finish(plate_y("Ray_OrtaKizak_Yuva", yuva_alt, 1.35, 1.95), M_RAY))   # yuvanın dış kızak tarafına çıkan sırtı
+    if 1 not in DUZ:
+        yuva_alt = yuva_o.difference(unary_union([Point(xm + 226.1, 0).buffer(3.25, 32), Point(xm + 216.7, 0).buffer(1.75, 32)]))
+        parts.append(finish(plate_y("Ray_OrtaKizak_Yuva", yuva_alt, 1.35, 1.95), M_RAY))   # yuvanın dış kızak tarafına çıkan sırtı
+    if 7 in DUZ:   # arka uçta yan duvarlarda dışa basılmış durdurma çıkıntısı, uçtan 9.9 (IMG_6904 / 6923): siyah kafes buna dayanır
+        for s_ in (-1, 1):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1.0*MM, location=((xm + L_ORTA - 9.9)*MM, 7.0*MM, s_*17.2*MM))
+            o = bpy.context.object; o.scale = (2.0, 1.8, 1.8); o.name = f"Ray_OrtaKizak_ArkaStop{s_}"
+            bpy.ops.object.transform_apply(scale=True); parts.append(finish(o, M_RAY))
     # siyah ön kapak (IMG_6930-6937, kumpaslı; ölçek 6.9 px/mm, IMG_6936): ön uçta profil boyu alın (u -1.7..0),
     # önünde yarım daire yay (R 9.8, uçtan 3.6 mm önde), iç yüzde "4" yazılı D mandal (yuvarlak ucu u 6.2, kol u 11-15),
     # pencereye giren dil (u 15-21.4, en 10.4, içinde küçük kare delik), dudak uçlarını saran kulaklar.
     # İç kızak flanşları (|z| 10.9-12.1, y>=3.8) ve dış kızak için boşluk bırakılır. Kalınlıklar tahmin.
     bos = unary_union([sac(P_IC, T_IC + 0.5, radii=R_IC), sac(P_DIS, T_DIS + 0.1, radii=R_DIS)])
-    alin = unary_union([sac(P_ORTA, T_ORTA + 1.6, radii=R_ORTA), sb2(1.3, -16.0, 3.45, 16.0), sb2(3.0, -10.3, 6.4, 10.3)]).difference(bos)
+    alin = unary_union([sac(P_ORTA, T_ORTA + 1.6, radii=R_ORTA), sb2(1.3, -16.0, 3.45, 16.0), sb2(3.0, -10.3, 5.9 if 11 in DUZ else 6.4, 10.3)]).difference(bos)   # v5: 5.9; uç kızağın ön dili (Y 6.0) kapalıda 0.3 mm giriyordu
     parts.append(finish(sweep_x("Ray_OrtaKizak_OnKapakAlin_SIYAH", alin, xm - 1.7, xm), M_SIYAH))
+    K11 = 11 in DUZ   # IMG_6936/6929 DOLAP tarafından, IMG_6923/6934 SEPET tarafından çekilmiş: "4" yazılı D mandal ve kolları sacın dolap yüzünde
     yay = Point(xm - 1.7, 0).buffer(9.8, 64).difference(Point(xm - 1.7, 0).buffer(8.6, 64)).intersection(sb2(xm - 12, -12, xm - 1.6, 12))
+    if K11:   # yay basık: ucu sacdan 3.6 önde (v4: 11.5), tabanı ±7.9
+        yay = Point(xm + 14.3, 0).buffer(17.9, 128).difference(Point(xm + 14.3, 0).buffer(17.0, 128)).intersection(sb2(xm - 5, -9.5, xm - 1.65, 9.5))
+        # sepet yüzünde bütün eni kaplayan taban; uç kızak dudağının geçtiği oluk alçak
+        parts.append(finish(plate_y("Ray_OrtaKizak_OnKapakTaban_SIYAH", sb2(xm - 0.1, -15.6, xm + 15.2, 15.6), 3.45, 3.7), M_SIYAH))
+        for s_ in (-1, 1): parts.append(finish(plate_y(f"Ray_OrtaKizak_OnKapakYan{s_}_SIYAH", sb2(xm - 0.1, min(s_*12.45, s_*15.6), xm + 15.2, max(s_*12.45, s_*15.6)), 3.6, 5.4), M_SIYAH))
     parts.append(finish(plate_y("Ray_OrtaKizak_OnKapakYay_SIYAH", yay, 1.6, 3.2), M_SIYAH))
-    parts.append(finish(plate_y("Ray_OrtaKizak_OnKapakGovde_SIYAH", sb2(xm - 0.1, -10.3, xm + 11.0, 10.3), 3.45, 5.0), M_SIYAH))
+    parts.append(finish(plate_y("Ray_OrtaKizak_OnKapakGovde_SIYAH", sb2(xm - 0.1, -10.3, xm + (15.2 if K11 else 11.0), 10.3), 3.45, 5.0), M_SIYAH))
     d_m = unary_union([Point(xm + 12.7, 0).buffer(6.5, 64).intersection(sb2(xm, -7, xm + 12.7, 7)), sb2(xm + 12.7, -6.5, xm + 15.0, 6.5),
                        sb2(xm + 11.0, -10.5, xm + 15.0, 10.5).buffer(-0.5, 8).buffer(0.5, 8)])
-    parts.append(finish(plate_y("Ray_OrtaKizak_OnKapakMandal_SIYAH", d_m, 3.45, 6.4), M_SIYAH))
+    parts.append(finish(plate_y("Ray_OrtaKizak_OnKapakMandal_SIYAH", d_m, *((1.27, 1.95) if K11 else (3.45, 6.4))), M_SIYAH))
     dil_k = sb2(xm + 14.9, -5.2, xm + 21.4, 5.2).buffer(-0.6, 8).buffer(0.6, 8).difference(sb2(xm + 17.2, -2.2, xm + 19.8, 2.2))
-    parts.append(finish(plate_y("Ray_OrtaKizak_OnKapakDili_SIYAH", dil_k, 2.0, 5.4), M_SIYAH))
+    parts.append(finish(plate_y("Ray_OrtaKizak_OnKapakDili_SIYAH", dil_k, *((1.27, 3.4) if K11 else (2.0, 3.4 if 5 in DUZ else 5.4))), M_SIYAH))
     parts.append(finish(plate_y("Ray_OrtaKizak_OnKapakDis_SIYAH", sb2(xm + 0.5, 5.0, xm + 2.3, 9.8), 5.0, 7.4), M_SIYAH))   # küçük diş (tahmin)
     kulak = sac(P_ORTA, T_ORTA + 0.9, radii=R_ORTA).difference(sac(P_ORTA, T_ORTA + 0.05, radii=R_ORTA))
     kulak = kulak.intersection(unary_union([sb2(6.2, -18.5, 12.0, -12.4), sb2(6.2, 12.4, 12.0, 18.5)])).difference(bos)
@@ -132,7 +176,30 @@ def build(pull=0.0, xm=None):
     ch = Polygon([(d2x(d), z) for d, z in ch.exterior.coords])
     icc.append(prism_y("i_centik", ch, y0i, y1i))
     icc.append(prism_y("i_on", sb2(xi - 1, -8.65, xi + 2.3, 8.65), y0i, y1i))     # ön dilin büküldüğü yer (dil ±8.25 + boşluk)
-    diff(ic, icc); parts.append(finish(ic, M_RAY))
+    if 8 in DUZ:   # sacın dudak yüzünde basılı yazı (IMG_6918): FI 77-103.5, ray ekseninde, ters yönde
+        for tx, fnt, h_, z_, w_, xc_ in (("Minnes", "DejaVuSans-BoldOblique.ttf", 3.7, -2.5, 22.5, 91.8), ("®", "DejaVuSans.ttf", 2.3, -3.1, 2.3, 78.2), ("MADE IN TURKEY", "DejaVuSans.ttf", 2.5, 2.2, 26.5, 90.2)):
+            cu = bpy.data.curves.new("yazi", "FONT"); cu.body = tx; cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.size = 1.0; cu.space_character = 1.15; cu.resolution_u = 3
+            fp = os.path.join("/usr/share/fonts/truetype/dejavu", fnt)
+            if os.path.exists(fp): cu.font = bpy.data.fonts.load(fp)
+            to = bpy.data.objects.new("yazi", cu); bpy.context.collection.objects.link(to); bpy.context.view_layer.update()
+            sx, sy = w_/to.dimensions.x*MM, h_/to.dimensions.y*MM
+            cu.extrude = 0.12
+            bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(to.evaluated_get(dg))
+            bb = [v.co.copy() for v in me.vertices]; cx = (min(q.x for q in bb) + max(q.x for q in bb))/2; cy = (min(q.y for q in bb) + max(q.y for q in bb))/2
+            for v in me.vertices: v.co = Vector((FI(xc_)*MM - (v.co.x - cx)*sx, (11.5 + v.co.z)*MM, z_*MM - (v.co.y - cy)*sy))
+            bpy.data.objects.remove(to, do_unlink=True)
+            bm = __import__("bmesh").new(); bm.from_mesh(me); B_ = __import__("bmesh").ops
+            B_.remove_doubles(bm, verts=bm.verts, dist=1e-7); B_.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+            yo = bpy.data.objects.new("yazi_k", me); bpy.context.collection.objects.link(yo); icc.append(yo)
+    diff(ic, icc)
+    if 9 in DUZ:   # arka uçta son ~11 mm'de yanlar içe daralır, uçta yanda 0.85 mm (IMG_6917, 29 px/mm)
+        bm = __import__("bmesh").new(); bm.from_mesh(ic.data); B_ = __import__("bmesh").ops
+        for k in range(1, 13):
+            B_.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(RI(k*0.95)*MM, 0, 0), plane_no=(1, 0, 0))
+        for v in bm.verts:
+            t = max(0.0, min(1.0, 1 - (RI(0) - v.co.x/MM)/11.4)); f = t*t*(3 - 2*t); v.co.z *= 1 - 0.85/12.13*f
+        bm.to_mesh(ic.data); bm.free()
+    parts.append(finish(ic, M_RAY))
     # ön uç: web ortası 90° bükük durdurma dili, genişlik 16.5 (IMG_6918); yükseklik 6 tahmin
     ftab = sac([(xi + 2.35, 12.1), (xi + T_IC/2, 12.1), (xi + T_IC/2, 6.0)], T_IC, mirror=False, radii=[1.0 + T_IC/2])
     parts.append(finish(prism_z("Ray_IcKizak_OnDil", ftab, -8.25, 8.25), M_RAY))
@@ -172,12 +239,17 @@ def build(pull=0.0, xm=None):
         ring = Point(yc, zc).buffer(r + 0.75, 32).difference(Point(yc, zc).buffer(r + 0.1, 32))
         return ring.difference(sb2(yc - r*0.55, zc - r - 2, yc + r*0.55, zc + r + 2))
     a0, a1 = max(xo, xm), min(xo + L_DIS, xm + L_ORTA)
-    cl = min(CL_DIS, a1 - a0 - 4); cx0 = a0 + 2      # şerit dış/orta örtüşmesini boydan boya doldurur
+    cl = min(CL_DIS, a1 - a0 - 4); cx0 = a0 + 2
+    bx_dis = None
+    if 4 in DUZ:   # sabit boy, dış ve orta kızağın yarı yolu kadar yürür: kapalı ön uçtan 106 (IMG_6920), tam açık ~6 (IMG_6921)
+        cl = CL_DIS5; cx0 = xo + 106.0 + (xm - XM0)/2; bx_dis = [cx0 + b_ for b_ in BIL_DIS5]
+        # şerit dış/orta örtüşmesini boydan boya doldurur
     ix0 = max(xm + 22.8, xi + 3)   # iç kafes önde siyah kapağın diline dayanır (IMG_6938)
+    if 5 in DUZ: ix0 = xm + 15.3 + ((xi - xm) - (XI0 - T3F - XM0))/2   # yarı hızla yürür: tam açıkta orta kızağın ön ucunda (IMG_6913: 14), kapalıda ortada
     KP = 24.55; KWC = [ix0 + 13.57 + KP*k for k in range(8)]   # 8 pencere: ön uçtan 6.4 mm sonra başlar, aralık 24.55 (IMG_6938)
     for s in (-1, 1):
         parts.append(finish(sweep_x(f"Ray_KafesDis{s}", kafes_kesit(5.2, s*19.35, 1.95), cx0, cx0 + cl), M_SIYAH))
-        for b in balls(f"Ray_BilyeDis{s}_", [cx0 + 4 + 6.4*i for i in range(int((cl - 8)/6.4) + 1)], 5.2, s*19.35, 3.9): parts.append(finish(b, M_CELIK))
+        for b in balls(f"Ray_BilyeDis{s}_", bx_dis or [cx0 + 4 + 6.4*i for i in range(int((cl - 8)/6.4) + 1)], 5.2, s*19.35, 3.9): parts.append(finish(b, M_CELIK))
         # iç kafes: ince sac şerit, her bilyenin üstünde pencere; bilyeler görünür (kullanıcı, IMG_6907)
         bx = [c + d for c in KWC for d in (-KP/4, KP/4)]   # her pencerenin iki yanında birer bilye, yanda 16 bilye (IMG_6938)
         # bilye kafesi: ince sac U, iç kızağın arkasından (orta kızağa bakan açık yüz) dolaşıp iki yanda bilyelerin altını sarar;
